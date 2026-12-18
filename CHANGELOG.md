@@ -2,25 +2,32 @@
 
 ## [Unreleased]
 
-## [0.9.22] - 2026-12-18
+## [0.9.26] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
 - Update docs/README.md
-- Update docs/cadence.md
-- Update docs/deployment.md
+- Update docs/anomalies.md
+- Update docs/page-recovery.md
+- Update docs/pressure-events.md
+- Update docs/resource-budget.md
+- Update docs/terminal.md
 - Update logs/README.md
 - Update reports/README.md
 
 ### Test
-- Update tests/test_cadence.py
-- Update tests/test_deployment.py
+- Update tests/test_budget.py
+- Update tests/test_page_recovery.py
+- Update tests/test_pressure_wait.py
+- Update tests/test_terminal.py
 
 ### Other
 - Update VERSION
-- Update reports/tests-0.9.21.txt
-- Update reports/tests-0.9.22.txt
+- Update reports/tests-0.9.23.txt
+- Update reports/tests-0.9.24.txt
+- Update reports/tests-0.9.25.txt
+- Update reports/tests-0.9.26.txt
 - Update uv.lock
 
 Local policy contract, typed events, report projection and adoption inventory.
@@ -115,3 +122,15 @@ Versioned policy registry, explicit activation, conflict detection and rollback.
 
 ## 0.9.22
 - Optional adaptive polling and interruptible wait.
+
+## 0.9.23
+Optional PSI wakeups, periodic fallback, CLI sys import fix.
+
+## 0.9.24
+Soft self-resource budget and RES-001; see docs/resource-budget.md.
+
+## 0.9.25
+Experimental pagemap/pread recovery, explicit identity, bounded scan, pidfd fallback for x86_64/aarch64. See docs/page-recovery.md.
+
+## 0.9.26
+- Add measured terminal dashboard for pages and auto, with non-TTY fallback and tests.

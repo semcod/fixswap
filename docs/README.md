@@ -35,3 +35,8 @@ See [event retention](retention.md).
 - [Policy deployment](deployment.md)
 
 - Adaptive polling: [cadence](cadence.md).
+
+## PSI event monitoring
+See [pressure-events.md](pressure-events.md).
+
+- [Resource budget](resource-budget.md)

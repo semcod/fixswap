@@ -3,6 +3,7 @@ import argparse, json, os, time, uuid, signal, fcntl
 from pathlib import Path
 from . import SWAPPINESS
 from .cadence import Cadence
+from .budget import Budget
 from .governance import event, append, load_policy
 
 def pairs(path):
@@ -40,10 +41,15 @@ def decide(s, prev=None, reserve=20, low=1, high=60, hysteresis=5, psi_max=5):
     return dict(mode=mode, anomalies=ids,target=target,reclaim_allowed=False, recommendation='manual review of swapped processes' if 'MEM-001' in ids and not blocked else None)
 
 def main(argv):
-    p=argparse.ArgumentParser(); p.add_argument('--reserve',type=int,default=20); p.add_argument('--interval',type=int,default=5); p.add_argument('--apply',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--event-log'); p.add_argument('--policy-file'); p.add_argument('--uri-state',default=os.environ.get('FIXSWAP_URI_STATE','.fixswap-uribus')); p.add_argument('--reclaim-pid',type=int,action='append',default=[]); p.add_argument('--discover',action='store_true'); p.add_argument('--hardware',action='store_true'); p.add_argument('--profile',choices=['desktop','ai','server','embedded'],default='desktop'); p.add_argument('--adaptive',action='store_true'); a=p.parse_args(argv)
+    p=argparse.ArgumentParser(); p.add_argument('--reserve',type=int,default=20); p.add_argument('--interval',type=int,default=5); p.add_argument('--apply',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--event-log'); p.add_argument('--policy-file'); p.add_argument('--uri-state',default=os.environ.get('FIXSWAP_URI_STATE','.fixswap-uribus')); p.add_argument('--reclaim-pid',type=int,action='append',default=[]); p.add_argument('--discover',action='store_true'); p.add_argument('--hardware',action='store_true'); p.add_argument('--profile',choices=['desktop','ai','server','embedded'],default='desktop'); p.add_argument('--adaptive',action='store_true'); p.add_argument('--event-driven',action='store_true'); p.add_argument("--resource-budget",action="store_true"); p.add_argument("--budget-cpu",type=float,default=5); p.add_argument("--budget-rss",type=int,default=96); p.add_argument("--no-ui",action="store_true"); a=p.parse_args(argv)
     if not 5<=a.reserve<=80 or not 1<=a.interval<=3600: p.error('invalid range')
     cfg=load_policy(a.policy_file) if a.policy_file else {}; opts=dict(reserve=cfg.get('reserve',a.reserve),low=cfg.get('low',1),high=cfg.get('high',60),hysteresis=cfg.get('hysteresis',5),psi_max=cfg.get('psi_full_max',5))
+    from .terminal import Dashboard
+    from . import memory
+    ui=Dashboard(opts["reserve"],enabled=not a.no_ui and not __import__("sys").stdout.isatty())
     cadence=Cadence(a.interval)
+    try: budget=Budget(a.budget_cpu,a.budget_rss) if a.resource_budget else None
+    except ValueError as e: p.error(str(e))
     history=[]; lock=None; original=None; last=None; prev=None; changed=-1e9; correlation=str(uuid.uuid4()); stop=False
     def emit(kind,data):
         row=event(kind,data,correlation); row['process_uri']='proc://fixswap/memory/auto'; print(json.dumps(row),flush=True)
@@ -56,7 +62,7 @@ def main(argv):
         lock=os.open('/run/fixswap-auto.lock',os.O_CREAT|os.O_NOFOLLOW|os.O_RDWR,0o600)
         try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except OSError: os.close(lock); p.error('another auto instance running')
-    last_discovery=-1e9; session=None; last_reclaim=-1e9; recovery=None; reclaim_delay=60; pending=None
+    last_discovery=-1e9; session=None; last_reclaim=-1e9; recovery=None; reclaim_delay=60; pending=None; pressure_wait=None
     try:
         from .bus import Session
         session=Session(a.uri_state,a.apply).__enter__()
@@ -77,6 +83,10 @@ def main(argv):
             if a.apply and not setup["host_auto_eligible"]: raise ValueError("hardware profile disallows host changes")
             opts.update(low=setup["policy"]["low"],high=setup["policy"]["high"])
         identities={pid:session.call('process/identity',{'pid':pid})['result'] for pid in a.reclaim_pid}
+        if a.event_driven and not a.once:
+            from .pressure_wait import PressureWait
+            pressure_wait=PressureWait()
+            emit("auto.psi.subscription", {"active":list(pressure_wait.fds.values()),"errors":pressure_wait.errors})
         while not stop:
             try: s=session.call('memory/observe',{})['result'] if session else sample()
             except (OSError,ValueError,KeyError) as e:
@@ -111,7 +121,14 @@ def main(argv):
                 emit('auto.conflict',{'anomalies':['CFG-001']}); last=None; break
             if d['target']!=s['current'] and s['t']-changed<30:
                 d['target']=s['current']; d['anomalies'].append('SYS-004')
+            usage=budget.sample() if budget else None
+            limited=bool(usage and usage['blocked'])
+            if usage is not None:
+                d['controller_usage']=usage
+                if limited: d['anomalies'].append('RES-001')
             emit('auto.decision',dict(sample=s,apply=a.apply,**d))
+            if ui.enabled:
+                ui.draw(memory(), ('APPLY ' if a.apply else 'DRY RUN ')+d['mode'], f"Swappiness {s['current']} -> {d['target']} | {','.join(d['anomalies'])}")
             if a.apply and d['target']!=s['current']:
                 if int(SWAPPINESS.read_text())!=s['current']: emit('auto.conflict',{'anomalies':['CFG-001']}); last=None; break
                 if recovery: recovery.prepare(original,s['current'],d['target'])
@@ -120,10 +137,10 @@ def main(argv):
                 last=d['target']; changed=s['t']
                 if int(SWAPPINESS.read_text())!=last: raise OSError('verification failed')
                 emit('auto.applied',{'value':last})
-            if a.discover and 'MEM-001' in d['anomalies'] and d['mode']=='NORMAL' and s['t']-last_discovery>=60:
+            if not limited and a.discover and 'MEM-001' in d['anomalies'] and d['mode']=='NORMAL' and s['t']-last_discovery>=60:
                 last_discovery=s['t']
                 emit('auto.candidates',{'candidates':session.call('process/rank',{})['result'],'apply':False})
-            if a.reclaim_pid and s['t']-last_reclaim>=reclaim_delay and d['target']==s['current'] and s['t']-changed>=30:
+            if not limited and a.reclaim_pid and s['t']-last_reclaim>=reclaim_delay and d['target']==s['current'] and s['t']-changed>=30:
                 reaction=session.call('policy/react',{'sample':s,'decision':d,'pids':a.reclaim_pid,'reserve':opts['reserve'],'hysteresis':opts['hysteresis'],'batch_max_mib':cfg.get('batch_max_mib',64),'psi_max':opts['psi_max']})['result']
                 if reaction['action']:
                     last_reclaim=s['t']
@@ -145,6 +162,11 @@ def main(argv):
             prev=s
             if a.once: break
             delay=cadence.next(s,d,opts['reserve'],pending is not None) if a.adaptive else a.interval
+            if pressure_wait is not None:
+                reason=pressure_wait.wait(delay, lambda: stop)
+                if reason not in ("timer", "stop"):
+                    emit("auto.psi.wakeup", {"source":reason})
+                continue
             deadline=time.monotonic()+delay
             while not stop and time.monotonic()<deadline:
                 time.sleep(min(0.25,max(0,deadline-time.monotonic())))
@@ -155,5 +177,6 @@ def main(argv):
                 result=recovery.recover(lambda target,expected: session.call('swap/restore',dict(target=target,expected=expected)))
                 emit('auto.recovery',{'result':result})
         finally:
+            if pressure_wait is not None: pressure_wait.close()
             if lock is not None: os.close(lock)
             if session is not None: session.__exit__(None,None,None)

@@ -5,6 +5,7 @@ from . import memory, SWAPPINESS, candidates
 from .auto import sample, decide
 from .feedback import evaluate
 from .reclaim import run
+from .page_recovery import recover as recover_pages
 from .reactive import plan
 from .identity import identity
 from .setup import inventory, recommend
@@ -36,7 +37,7 @@ def handlers(apply=False):
     def reclaim(a,e):
         if set(a)-{'pid','reserve','batch','limit','interval','expected_identity'}: raise ValueError('unknown arguments')
         return run(**a,apply=apply)
-    return {'policy/registry':(lambda a,e: registry(**a),'operator'),'workload/services':(lambda a,e: integrations(),'reader'),'ollama/unload':(lambda a,e: unload(**a,apply=apply),'operator'),'reclaim/observe':(lambda a,e: reclaim_observe(**a),'reader'),'reclaim/evaluate':(lambda a,e: reclaim_evaluate(**a),'reader'),'process/rank':(lambda a,e: rank_processes(**{k:v for k,v in a.items() if k in ('limit','min_swap_mib')}),'reader'),'workload/inventory':(lambda a,e: workloads(),'reader'),'policy/autotune':(lambda a,e: tune(inventory(),**a),'reader'),'benchmark/probe':(lambda a,e: probe(**a),'reader'),'benchmark/rank':(lambda a,e: rank(**a),'reader'),'swap/top':(lambda a,e: sorted(candidates(),key=lambda x:x['swap_kib'],reverse=True)[:20],'reader'),'setup/inventory':(lambda a,e: inventory(),'reader'),'setup/recommend':(lambda a,e: recommend(inventory(),**a),'reader'),'process/identity':(lambda a,e: identity(a['pid']),'reader'),'policy/react':(lambda a,e: plan(**a),'reader'),'memory/status':(status,'reader'),'memory/observe':(observe,'reader'),'policy/decide':(decision,'reader'),'feedback/evaluate':(feedback,'reader'),'swap/configure':(configure,'operator'),'swap/restore':(configure,'operator'),'swap/reclaim':(reclaim,'operator')}
+    return {'pages/recover':(lambda a,e: recover_pages(**a,apply=apply),'operator'),'policy/registry':(lambda a,e: registry(**a),'operator'),'workload/services':(lambda a,e: integrations(),'reader'),'ollama/unload':(lambda a,e: unload(**a,apply=apply),'operator'),'reclaim/observe':(lambda a,e: reclaim_observe(**a),'reader'),'reclaim/evaluate':(lambda a,e: reclaim_evaluate(**a),'reader'),'process/rank':(lambda a,e: rank_processes(**{k:v for k,v in a.items() if k in ('limit','min_swap_mib')}),'reader'),'workload/inventory':(lambda a,e: workloads(),'reader'),'policy/autotune':(lambda a,e: tune(inventory(),**a),'reader'),'benchmark/probe':(lambda a,e: probe(**a),'reader'),'benchmark/rank':(lambda a,e: rank(**a),'reader'),'swap/top':(lambda a,e: sorted(candidates(),key=lambda x:x['swap_kib'],reverse=True)[:20],'reader'),'setup/inventory':(lambda a,e: inventory(),'reader'),'setup/recommend':(lambda a,e: recommend(inventory(),**a),'reader'),'process/identity':(lambda a,e: identity(a['pid']),'reader'),'policy/react':(lambda a,e: plan(**a),'reader'),'memory/status':(status,'reader'),'memory/observe':(observe,'reader'),'policy/decide':(decision,'reader'),'feedback/evaluate':(feedback,'reader'),'swap/configure':(configure,'operator'),'swap/restore':(configure,'operator'),'swap/reclaim':(reclaim,'operator')}
 
 class Session:
     def __init__(self,path,apply=False): self.path=path; self.apply=apply

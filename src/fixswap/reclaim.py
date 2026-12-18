@@ -11,22 +11,6 @@ from .identity import verify, identity
 class IOVec(C.Structure):
     _fields_ = [('base', C.c_void_p), ('length', C.c_size_t)]
 
-def pidfd_open(pid):
-    if hasattr(os, 'pidfd_open'):
-        return os.pidfd_open(pid)
-    import platform
-    numbers = {'x86_64': 434, 'aarch64': 434, 'riscv64': 434, 'ppc64le': 434, 's390x': 434}
-    number = numbers.get(platform.machine())
-    if number is None:
-        raise OSError('pidfd_open syscall number unknown')
-    libc = C.CDLL(None, use_errno=True)
-    libc.syscall.restype = C.c_long
-    fd = libc.syscall(number, pid, 0)
-    if fd < 0:
-        errno = C.get_errno()
-        raise OSError(errno, os.strerror(errno))
-    return int(fd)
-
 def psi():
     for line in Path('/proc/pressure/memory').read_text().splitlines():
         if line.startswith('full '):
@@ -48,6 +32,20 @@ def ranges(pid):
             current = (lo,hi) if fields[1]=='rw-p' else None
         elif line.startswith('Swap:') and current and int(fields[1])>0:
             yield current
+
+def pidfd_open(pid):
+    if hasattr(os, 'pidfd_open'):
+        return os.pidfd_open(pid)
+    import platform
+    if platform.machine() not in ('x86_64', 'aarch64'):
+        raise RuntimeError('pidfd fallback unsupported on this architecture')
+    libc=C.CDLL(None,use_errno=True)
+    libc.syscall.restype=C.c_long
+    fd=libc.syscall(C.c_long(434),C.c_int(pid),C.c_uint(0))
+    if fd<0:
+        raise OSError(C.get_errno(),os.strerror(C.get_errno()))
+    return fd
+
 
 def run(pid, reserve=20, batch=16, limit=256, interval=1, apply=False, expected_identity=None):
     if pid<=1 or pid==os.getpid() or not 5<=reserve<=80 or not 1<=batch<=64 or not 1<=limit<=4096 or interval<1:

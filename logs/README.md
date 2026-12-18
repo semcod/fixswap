@@ -47,3 +47,7 @@ JSONL rotation: 8 MiB + four archives; see docs/retention.md.
 Policy registry operations use URI Bus PLAN/LOG; actual upstream runtime not verified.
 
 Adaptive polling changes event frequency; timestamps remain authoritative.
+
+`auto.psi.subscription`: active sources and subscription errors. `auto.psi.wakeup`: source of early observation.
+
+`auto.decision` may contain `controller_usage` and RES-001.

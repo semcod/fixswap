@@ -37,3 +37,7 @@ Report reads retained JSONL segments in chronological order.
 0.9.21: see tests-0.9.21.txt for local regression results.
 
 See tests-0.9.22.txt for regression results; polling savings are theoretical, not measured.
+
+0.9.23: see tests-0.9.23.txt; mocked PSI events, not kernel benchmark.
+
+0.9.24: tests-resource budget results in tests-0.9.24.txt.

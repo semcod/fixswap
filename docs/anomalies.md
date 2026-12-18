@@ -11,3 +11,5 @@ Compare consecutive sample windows. A score increase >5 pauses further tuning fo
 
 ## SYS-005 — PID identity mismatch (0.8.3)
 Reclaim refuses a changed PID/starttime/boot identity. Auto logs `auto.reclaim.error` if the error propagates as an exception. This is a documented condition, not yet a separately emitted anomaly ID. Automatic reclaim remains opt-in and experimental.
+
+RES-001: controller soft resource budget exceeded or RSS unavailable; skip optional discovery and reclaim.

@@ -1,7 +1,6 @@
 import argparse
 import json
 import os
-import sys
 import time
 from pathlib import Path
 
@@ -9,7 +8,7 @@ SWAPPINESS = Path('/proc/sys/vm/swappiness')
 
 def memory():
     m = {k.rstrip(':'): int(v.split()[0]) for k,v in (line.split(':',1) for line in Path('/proc/meminfo').read_text().splitlines())}
-    return dict(total_kib=m['MemTotal'], available_kib=m['MemAvailable'], swap_used_kib=m['SwapTotal']-m['SwapFree'])
+    return dict(total_kib=m['MemTotal'], available_kib=m['MemAvailable'], swap_used_kib=m['SwapTotal']-m['SwapFree'], swap_total_kib=m['SwapTotal'])
 
 def policy(m, reserve=20, current=10):
     available = 100*m['available_kib']/m['total_kib']
@@ -25,6 +24,10 @@ def candidates():
         except (OSError, ValueError, KeyError): continue
 
 def main():
+    import sys
+    if len(sys.argv)>1 and sys.argv[1]=="pages":
+        from .page_recovery import main as pages_main
+        return pages_main(sys.argv[2:])
     if len(sys.argv)>1 and sys.argv[1]=="deploy":
         from .deployment import main as deploy_main
         return deploy_main(sys.argv[2:])
