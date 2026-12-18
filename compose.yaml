@@ -45,3 +45,12 @@ services:
     cap_drop: [ALL]
     read_only: true
     tmpfs: [/tmp]
+  monitor-benchmark:
+    build: .
+    command: [python, lab/monitor_benchmark.py, --seconds, '5', --repeats, '3']
+    cap_drop: [ALL]
+    read_only: true
+    mem_limit: 256m
+    cpus: 1.0
+    environment:
+      PYTHONDONTWRITEBYTECODE: '1'

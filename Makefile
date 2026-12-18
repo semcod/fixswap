@@ -21,3 +21,11 @@ matrix:
 .PHONY: probe
 probe:
 	docker compose run --rm hardware-probe
+
+.PHONY: benchmark-monitor benchmark-monitor-docker
+benchmark-monitor:
+	mkdir -p reports
+	PYTHONPATH=src python3 lab/monitor_benchmark.py > reports/monitor-benchmark.json
+benchmark-monitor-docker:
+	mkdir -p reports
+	docker compose run --rm -T monitor-benchmark > reports/monitor-benchmark-docker.json

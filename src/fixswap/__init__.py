@@ -28,6 +28,9 @@ def main():
     if len(sys.argv)>1 and sys.argv[1]=="recover":
         from .wizard import main as wizard_main
         return wizard_main(sys.argv[2:])
+    if len(sys.argv)>1 and sys.argv[1]=="autonomous":
+        from .autonomous import main as autonomous_main
+        return autonomous_main(sys.argv[2:])
     if len(sys.argv)>1 and sys.argv[1]=="recover-multi":
         from .multi_recovery import main as multi_main
         return multi_main(sys.argv[2:])
@@ -55,6 +58,9 @@ def main():
     if len(sys.argv)>1 and sys.argv[1]=="benchmark":
         from .benchmark import main as benchmark_main
         return benchmark_main(sys.argv[2:])
+    if len(sys.argv)>1 and sys.argv[1]=="telemetry":
+        from .telemetry_service import main as telemetry_main
+        return telemetry_main(sys.argv[2:])
     if len(sys.argv)>1 and sys.argv[1]=="serve":
         from .serve import main as serve_main
         return serve_main(sys.argv[2:])

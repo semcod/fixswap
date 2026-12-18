@@ -9,10 +9,16 @@ def classify(name, group=''):
     container=any(x.startswith(('docker-','cri-containerd-','kubepods')) or x in ('docker','containerd') for x in group.split('/'))
     if n.startswith(('gnome-keyring','gpg-agent','ssh-agent','keepass','kwallet')):
         category,priority='credentials','exclude'
-    elif n in ('gnome-shell','systemd','dbus-daemon','dbus-broker'):
+    elif n in ('gnome-shell','systemd','dbus-daemon','dbus-broker','ibus-portal') or n.startswith('xdg-desktop-por'):
         category,priority='desktop-critical','exclude'
     elif n in ('cline','opencode','aider','codex'):
         category,priority='coding-agent','high'
+    elif n in ('koru','planfile'):
+        category,priority='automation-agent','high'
+    elif n.startswith(('clickhouse-serv','postgres')):
+        category,priority='database','low'
+    elif n.startswith('localsearch-ext'):
+        category,priority='filesystem-indexer','low'
     elif n.startswith(('qemu-system','qemu-kvm')):
         category,priority='virtual-machine','low'
     elif n.startswith(('ollama','llama-server')):

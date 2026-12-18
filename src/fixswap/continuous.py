@@ -66,13 +66,10 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
         if cpu_policy != 'strict': args['cpu_policy']=cpu_policy
         if cancelled(): stop='cancelled'; break
         response=call('pages/recover',args)
-        if not isinstance(response,dict):
-            raise RuntimeError('page recovery unavailable: invalid_response')
-        if response.get('ok') is False:
-            error=response.get('error')
-            code=error.get('code') if isinstance(error,dict) else type(error).__name__ if error else 'recovery_error'
-            raise RuntimeError(f'page recovery unavailable: {code}')
-        r=response.get('result', response)
+        from .bus_result import unwrap
+        r=unwrap(response)
+        if isinstance(r,dict) and 'vm_swap_before_kib' not in r and isinstance(r.get('result'),dict):
+            r=r['result']
         if not isinstance(r,dict) or 'vm_swap_before_kib' not in r or 'vm_swap_after_kib' not in r:
             raise RuntimeError('page recovery unavailable: invalid_result')
         profile.add(r)

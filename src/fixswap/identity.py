@@ -11,3 +11,15 @@ def identity(pid):
 def verify(pid, expected):
     if identity(pid) != expected:
         raise ValueError('PID identity changed; refusing reclaim')
+
+
+def live_identities(items, identify=verify):
+    active, skipped = [], []
+    for item in items:
+        try:
+            identify(item['pid'], item)
+        except (FileNotFoundError, ProcessLookupError, PermissionError, ValueError) as exc:
+            skipped.append(dict(pid=item['pid'], reason=type(exc).__name__))
+        else:
+            active.append(item)
+    return active, skipped

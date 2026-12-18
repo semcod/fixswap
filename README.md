@@ -2,16 +2,15 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.67-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.25-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-3.5h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.76-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.29-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-4.1h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.2488 (18 commits)
-- 👤 **Human dev:** ~$345 (3.5h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.2927 (19 commits)
+- 👤 **Human dev:** ~$412 (4.1h @ $100/h, 30min dedup)
 
 Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
 ---
-
 
 Linux only. Install: `python3 -m pip install .` (prefer a virtual environment).
 
@@ -266,6 +265,50 @@ The Uncrash receiver and snapshot integrity verification remain external work.
 Recovery campaigns now request fresh ranking only for explicitly authorized PIDs (at most 100), excluding exhausted candidates in dynamic mode. Global discovery remains unchanged. This avoids repeated host-wide scans and prevents unrelated large processes from crowding authorized candidates out of the top 100. Identity checks and all page-engine guards remain unchanged. No stale safety data is cached.
 
 Read-only targeted diagnostic: `fixswap uri proc://fixswap/process/rank --args '{"pids":[30513,269640],"limit":20,"min_swap_mib":1}'`. PID selection is not authorization.
+
+### Unified diagnostics (0.9.68)
+`fixswap serve` exposes an on-demand Unified diagnostics panel. `fixswap tui`
+uses F2 kernel, F3 slab, F4 workload score, F5 session inventory and F6 selected
+PID cgroup. Escape returns to the process view; arrows scroll the report.
+Both use the same read-only URI Bus routes. No new mutation endpoints are added.
+Session inventory does not establish snapshot coverage. Slab details may require
+additional permissions; do not run the browser server as root merely for this.
+
+### 0.9.69 diagnostic telemetry
+WWW and TUI each reuse a bounded process-local diagnostic cache (kernel 2s,
+slab 60s, workload score 10s). Session and cgroup reports are uncached.
+Direct URI operations and recovery safety checks remain fresh. No background
+sampler, cross-process sharing or automatic calibration is implemented yet.
+
+### Activity history (0.9.70)
+Dynamic workload ranking smooths CPU ticks and major faults with a 10-second EMA time constant. History is local to a campaign; gaps over 60 seconds reset smoothing. Diagnostic score reports still use two samples. Safety checks remain fresh.
+
+### Shared diagnostic telemetry (0.9.71)
+Run `fixswap telemetry listen` as your normal user in a separate terminal.
+Use `fixswap telemetry stats` or `fixswap telemetry workloads` to query it.
+Launch `FIXSWAP_SHARED_TELEMETRY=1 fixswap serve` or `FIXSWAP_SHARED_TELEMETRY=1 fixswap tui` to opt in. Same UID only; private Unix socket, no privileged operations. Kernel/slab/workloads only; safety checks and session/cgroup views remain fresh. No background sampling; requests populate the cache. If the service is unavailable, opted-in views report an error. After an unclean shutdown remove a stale socket only after confirming the service is stopped.
+
+### Passive recovery calibration
+`fixswap uri proc://fixswap/policy/calibrate --args '{"reserve":20,"windows":3,"interval":2}'` recommends a conservative initial rate and batch. It never authorizes recovery or changes kernel settings. Existing recovery guards remain independent.
+
+### Bounded autonomous controller (0.9.73)
+
+`fixswap autonomous --identities-file identities.json --cycles 10 --total-mib 64`
+observes fresh calibration windows and emits JSON lines. Add `--apply` only after
+reviewing identities. Two consecutive recover recommendations are required;
+protect or an unsuccessful recovery stops the run. The total budget covers
+attempted MiB across cycles. No automatic discovery or restart. This is a bounded
+foreground controller, not yet a persistent systemd daemon.
+
+### Cross-cycle OOM guard (0.9.74)
+Autonomous campaigns track user.slice and system.slice memory.events across calibration cycles. Historical counters establish a baseline; increases or resets stop campaigns. Missing counters stop apply mode. No snapshot or restoration is executed. Uncrash receiver remains external.
+
+### 0.9.75: passive monitoring benchmark
+
+`make benchmark-monitor` compares idle Python with repeated read-only calibration, alternating trial order. `make benchmark-monitor-docker` runs the same test in a bounded container. RSS peak is cumulative for the benchmark process; CPU percentage is relative to one core. Container `/proc` metrics can describe the host, not just the container. Neither benchmark changes swap or sysctl. For active backend comparison use the existing `lab/compare_pages.py --confirm-disposable-vm` inside a disposable Linux guest with configured swap, never on a production host. No Docker or QEMU result is implied by a local run.
+
+### 0.9.76 lifecycle fix
+Autonomous dry-run accepts URI Bus envelopes and reports active and skipped identities each cycle. Missing processes do not require editing the original authorization file. In-flight recovery errors still stop the campaign.
 
 
 ## License

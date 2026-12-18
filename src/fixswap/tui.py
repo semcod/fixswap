@@ -1,5 +1,7 @@
 """Read-only interactive dashboard; explicit dry-run planning via URI Bus."""
 import argparse
+import json
+from .dashboard import read as read_dashboard
 import copy
 import curses
 import sys
@@ -90,6 +92,9 @@ def _screen(win, session, reserve, rate, jobs, apply_path=None, campaign_mib=16)
     rows=[]; selected=0; last_scan=-float('inf'); last_sample=-float('inf'); initial=None
     message='Read only; R = dry-run plan'; paused=False; backend='pread'
     pending=None; approved=None
+    from .telemetry import TelemetryCache
+    telemetry=TelemetryCache()
+    diagnostic=None; diagnostic_offset=0
     protection=None; last_protection=-float("inf")
     while True:
         now=time.monotonic()
@@ -101,7 +106,10 @@ def _screen(win, session, reserve, rate, jobs, apply_path=None, campaign_mib=16)
         done=jobs.poll()
         if done:
             kind, result, error=done
-            if kind=='Protection':
+            if kind=='Diagnostic':
+                diagnostic=json.dumps(result,indent=2).splitlines() if not error else [error]
+                diagnostic_offset=0
+            elif kind=='Protection':
                 protection=None if error else unwrap(result)
             elif error: message=kind+' failed: '+error; approved=None; pending=None
             elif kind=='Ranking':
@@ -129,7 +137,7 @@ def _screen(win, session, reserve, rate, jobs, apply_path=None, campaign_mib=16)
             if 0<=y<h-1 and w>1:
                 try: win.addnstr(y,0,s,w-1,attr)
                 except curses.error: pass
-        line(0,('FIXSWAP 0.9.53 | '+('EXPERIMENTAL APPLY ENABLED ' if apply_path else 'READ ONLY '))+('PAUSED' if paused else '|/-\\'[int(now*4)%4]),curses.A_BOLD)
+        line(0,('FIXSWAP 0.9.68 | '+('EXPERIMENTAL APPLY ENABLED ' if apply_path else 'READ ONLY '))+('PAUSED' if paused else '|/-\\'[int(now*4)%4]),curses.A_BOLD)
         line(1,f"RAM available {m['available_kib']/1048576:.2f} GiB  {history[-1]:.1f}%  reserve {reserve}%")
         line(2,'RAM  '+spark(history)); line(3,f"SWAP used {m['swap_used_kib']/1048576:.2f} GiB  net decrease {(initial-m['swap_used_kib'])/1024:+.1f} MiB")
         line(4,'SWAP '+spark(swaps)); line(5,f'Plan: {backend} | {rate} MiB/s | 4 MiB | no writes')
@@ -141,7 +149,24 @@ def _screen(win, session, reserve, rate, jobs, apply_path=None, campaign_mib=16)
             line(8+i-start,f"{r['pid']:<9} {r['swap_kib']/1024:9.1f} {r['rss_kib']/1024:10.1f}   {name}",curses.A_REVERSE if i==selected else 0)
         line(h-4,(jobs.kind+(" stopping after batch..." if jobs.cancel.is_set() else " running...") if jobs.future is not None else message)); line(h-3,'Up/Down select | R plan | B backend | +/- rate')
         line(h-2,f'A apply 4 MiB | C campaign {campaign_mib} MiB | X stop campaign | P display | Q quit')
+        if diagnostic is not None:
+            win.erase(); line(0,'FIXSWAP diagnostics | Esc back | Up/Down scroll',curses.A_BOLD)
+            for i,text in enumerate(diagnostic[diagnostic_offset:diagnostic_offset+max(0,h-2)]): line(i+1,text)
+        else:
+            line(h-3,'F2 kernel F3 slab F4 workloads F5 sessions F6 cgroup | R plan')
         win.refresh(); key=win.getch()
+        if diagnostic is not None:
+            if key==27: diagnostic=None
+            elif key==curses.KEY_UP: diagnostic_offset=max(0,diagnostic_offset-1)
+            elif key==curses.KEY_DOWN: diagnostic_offset=min(max(0,len(diagnostic)-1),diagnostic_offset+1)
+            elif key in (ord('q'),ord('Q')): return
+            continue
+        views={curses.KEY_F2:'kernel',curses.KEY_F3:'slab',curses.KEY_F4:'workloads',curses.KEY_F5:'sessions',curses.KEY_F6:'cgroup'}
+        if key in views:
+            view=views[key]
+            if view=='cgroup' and not rows: message='Select a process first'
+            elif not jobs.submit('Diagnostic',read_dashboard,session.call,view,rows[selected]['pid'] if view=='cgroup' else None,telemetry): message='Busy; retry'
+            continue
         if key in (ord('q'),ord('Q')): return
         if key in (ord('x'),ord('X')) and jobs.kind=='Campaign' and jobs.future is not None:
             jobs.cancel.set()

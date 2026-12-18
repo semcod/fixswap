@@ -5,7 +5,8 @@ import time
 import math
 from .recovery_rate import pressures
 from . import memory
-from .identity import verify
+from .identity import verify, live_identities
+from .bus_result import unwrap
 from .continuous import campaign
 from .terminal import Dashboard
 from .profiler import detail
@@ -35,18 +36,22 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
     for item in identities:
         if not isinstance(item,dict) or set(item)!={'pid','start_ticks','boot_id'} or type(item['pid']) is not int or item['pid']<=1 or item['pid'] in allowed:
             raise ValueError('invalid or duplicate identity')
-        identify(item['pid'],item)
         allowed[item['pid']]=item
+    active, skipped=live_identities(allowed.values(),identify)
+    allowed={item['pid']:item for item in active}
+    if not allowed: return dict(apply=apply,attempted_mib=0,observed_bytes=0,stop='candidates exhausted',results=[],eligible=0,skipped_identities=skipped)
     if until_reserve:
         return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe, cancelled=cancelled, auto_resume=auto_resume, max_wait_seconds=max_wait_seconds,cpu_policy=cpu_policy,kernel_aware=kernel_aware,workload_score=workload_score)
     rows=call('process/rank',dict(limit=100,min_swap_mib=1,pids=sorted(allowed)))
-    if isinstance(rows,dict): rows=rows['result']
+    rows=unwrap(rows)
     selected=sorted((r for r in rows if r['pid'] in allowed and r['identity']==allowed[r['pid']]),key=lambda r:(-r['swap_kib'],r['pid']))
     attempted=observed=0; results=[]; stop='candidates exhausted'
     for row in selected:
         if cancelled(): stop="cancelled"; break
         if attempted>=total_mib: stop='budget reached'; break
-        pid=row['pid']; identify(pid,allowed[pid])
+        pid=row['pid']
+        if not live_identities([allowed[pid]],identify)[0]:
+            continue
         size=min(total_mib-attempted,max(1,row['swap_kib']//1024))
         def report(r):
             progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
@@ -96,11 +101,11 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
         if headroom<1:
             stop='reserve'; break
         if kernel_aware:
-            kernel_report=call('kernel/assess',{})
+            kernel_report=unwrap(call('kernel/assess',{}))
             if kernel_report['mode']!='recover':
                 stop='kernel '+kernel_report['mode']; break
         rows=call('process/rank',dict(limit=100,min_swap_mib=1,pids=sorted(set(allowed)-excluded)))
-        if isinstance(rows,dict): rows=rows['result']
+        rows=unwrap(rows)
         rows=sorted((r for r in rows if r['pid'] in allowed and r['pid'] not in excluded and r['identity']==allowed[r['pid']] and r['swap_kib']>=1024),key=lambda r:(-r['swap_kib'],r['pid']))
         if not rows:
             stop='candidates exhausted'; break
@@ -108,7 +113,9 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
         if not rows:
             stop="no ranked candidates"; break
         eligible.update(r['pid'] for r in rows)
-        row=rows[0]; pid=row['pid']; identify(pid,allowed[pid])
+        row=rows[0]; pid=row['pid']
+        if not live_identities([allowed[pid]],identify)[0]:
+            excluded.add(pid); continue
         size=min(batch_mib,total_mib-attempted,headroom,row['swap_kib']//1024)
         def report(r):
             progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
@@ -140,11 +147,11 @@ def select_identities(call, pids=None, discover=False):
     """Discovery is diagnostic only; explicit PIDs are resolved via URI Bus."""
     if discover:
         rows=call('process/rank',dict(limit=100,min_swap_mib=1))
-        if isinstance(rows,dict): rows=rows['result']
+        rows=unwrap(rows)
         return [r['identity'] for r in rows]
     if not pids or len(pids)>100 or len(set(pids))!=len(pids) or any(p<=1 for p in pids):
         raise ValueError('provide 1–100 distinct PIDs greater than 1')
-    return [call('process/identity',dict(pid=pid)) for pid in pids]
+    return [unwrap(call('process/identity',dict(pid=pid))) for pid in pids]
 
 
 def main(argv):

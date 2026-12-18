@@ -2,34 +2,35 @@
 
 ## [Unreleased]
 
-## [0.9.67] - 2026-12-18
+## [0.9.76] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
 
 ### Test
-- Update tests/test_cgroup_guard.py
-- Update tests/test_kernel_guard.py
-- Update tests/test_recovery_score.py
-- Update tests/test_sensitive_guard.py
-- Update tests/test_session_protection.py
-- Update tests/test_slab_analyzer.py
-- Update tests/test_targeted_ranking.py
-- Update tests/test_workload_classifier.py
+- Update tests/test_activity_history.py
+- Update tests/test_autonomous.py
+- Update tests/test_calibration.py
+- Update tests/test_dashboard.py
+- Update tests/test_lifecycle_envelope.py
+- Update tests/test_monitor_benchmark.py
+- Update tests/test_oom_watch.py
+- Update tests/test_telemetry.py
+- Update tests/test_telemetry_service.py
 
 ### Other
+- Update .gitignore
+- Update Makefile
 - Update VERSION
-- Update reports/recovery-0959.json
-- Update reports/recovery-0968.json
-- Update reports/tests-0.9.60.txt
-- Update reports/tests-0.9.61.txt
-- Update reports/tests-0.9.62.txt
-- Update reports/tests-0.9.63.txt
-- Update reports/tests-0.9.64.txt
-- Update reports/tests-0.9.65.txt
-- Update reports/tests-0.9.66.txt
-- ... and 3 more files
+- Update compose.yaml
+- Update lab/monitor_benchmark.py
+- Update reports/autonomous-dry-0974.jsonl
+- Update reports/autonomous-dry-0976.jsonl
+- Update reports/autonomous-dry-retry.jsonl
+- Update reports/monitor-benchmark-local.json
+- Update reports/tests-0.9.67.txt
+- ... and 10 more files
 
 Local policy contract, typed events, report projection and adoption inventory.
 
@@ -266,3 +267,32 @@ Opt-in workstation CPU policy for dynamic multi recovery; strict remains default
 ## 0.9.67
 - Targeted fresh proc ranking for authorized recovery candidates; preserve global discovery and identity guards.
 - Add regression tests for bounded selection and exhausted candidates.
+
+## 0.9.68
+- Shared read-only diagnostic views for TUI and local WWW.
+- Bounded on-demand queries; no new mutation routes.
+
+## 0.9.69
+- Bounded diagnostic telemetry cache and additional workload hints.
+
+## 0.9.70
+- Time-weighted activity EMA in recovery ranking; raw rates retained. Reset on missing identity, counter regression or long gaps.
+
+## 0.9.71
+- Opt-in same-UID shared diagnostic telemetry socket and CLI; no recovery authority.
+
+## 0.9.72
+Passive recovery calibration URI; bounded multi-sample recommendations, no automatic application.
+
+## 0.9.73
+- Bounded autonomous controller with explicit identities, dry-run default, hysteresis and shared attempt budget.
+
+## 0.9.74
+Cross-cycle cgroup OOM guard for autonomous campaigns; advisory only.
+
+## 0.9.75
+- Add read-only baseline/calibration benchmark, Docker target and regression tests.
+
+## 0.9.76
+
+Fix URI Bus envelope handling in autonomous calibration and kernel-aware recovery. Skip unavailable or changed authorized identities before batches; never authorize replacements. In-flight failures remain fail-closed.
