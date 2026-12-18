@@ -40,3 +40,5 @@ See [event retention](retention.md).
 See [pressure-events.md](pressure-events.md).
 
 - [Resource budget](resource-budget.md)
+
+- [Auto recovery integration](auto-recovery.md)

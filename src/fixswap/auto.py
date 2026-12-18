@@ -41,8 +41,11 @@ def decide(s, prev=None, reserve=20, low=1, high=60, hysteresis=5, psi_max=5):
     return dict(mode=mode, anomalies=ids,target=target,reclaim_allowed=False, recommendation='manual review of swapped processes' if 'MEM-001' in ids and not blocked else None)
 
 def main(argv):
-    p=argparse.ArgumentParser(); p.add_argument('--reserve',type=int,default=20); p.add_argument('--interval',type=int,default=5); p.add_argument('--apply',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--event-log'); p.add_argument('--policy-file'); p.add_argument('--uri-state',default=os.environ.get('FIXSWAP_URI_STATE','.fixswap-uribus')); p.add_argument('--reclaim-pid',type=int,action='append',default=[]); p.add_argument('--discover',action='store_true'); p.add_argument('--hardware',action='store_true'); p.add_argument('--profile',choices=['desktop','ai','server','embedded'],default='desktop'); p.add_argument('--adaptive',action='store_true'); p.add_argument('--event-driven',action='store_true'); p.add_argument("--resource-budget",action="store_true"); p.add_argument("--budget-cpu",type=float,default=5); p.add_argument("--budget-rss",type=int,default=96); p.add_argument("--no-ui",action="store_true"); a=p.parse_args(argv)
+    p=argparse.ArgumentParser(); p.add_argument('--reserve',type=int,default=20); p.add_argument('--interval',type=int,default=5); p.add_argument('--apply',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--event-log'); p.add_argument('--policy-file'); p.add_argument('--uri-state',default=os.environ.get('FIXSWAP_URI_STATE','.fixswap-uribus')); p.add_argument('--reclaim-pid',type=int,action='append',default=[]); p.add_argument('--discover',action='store_true'); p.add_argument('--hardware',action='store_true'); p.add_argument('--profile',choices=['desktop','ai','server','embedded'],default='desktop'); p.add_argument('--adaptive',action='store_true'); p.add_argument('--event-driven',action='store_true'); p.add_argument("--resource-budget",action="store_true"); p.add_argument("--budget-cpu",type=float,default=5); p.add_argument("--budget-rss",type=int,default=96); p.add_argument("--recover-swap",action="store_true"); p.add_argument("--identities",type=json.loads,default=None); p.add_argument("--adaptive-rate",action="store_true"); p.add_argument("--backend",choices=["auto","pread","process-vm-readv"],default="auto"); p.add_argument("--rate-mib",type=int,default=4); p.add_argument("--max-rate-mib",type=int,default=16); p.add_argument("--recover-budget-mib",type=int,default=16); p.add_argument("--recover-batch-mib",type=int,default=16); p.add_argument("--no-ui",action="store_true"); a=p.parse_args(argv)
     if not 5<=a.reserve<=80 or not 1<=a.interval<=3600: p.error('invalid range')
+    if a.identities is not None and not isinstance(a.identities,list): p.error('--identities must be a JSON list')
+    if a.recover_swap and not a.identities: p.error('--recover-swap requires --identities JSON list')
+    if not 1<=a.rate_mib<=a.max_rate_mib<=16 or not 1<=a.recover_budget_mib<=32768 or not 1<=a.recover_batch_mib<=64: p.error('invalid recovery range')
     cfg=load_policy(a.policy_file) if a.policy_file else {}; opts=dict(reserve=cfg.get('reserve',a.reserve),low=cfg.get('low',1),high=cfg.get('high',60),hysteresis=cfg.get('hysteresis',5),psi_max=cfg.get('psi_full_max',5))
     from .terminal import Dashboard
     from . import memory
@@ -56,13 +59,21 @@ def main(argv):
         if a.event_log: append(a.event_log,row)
     def halt(*_):
         nonlocal stop; stop=True
+    def toggle_pause(*_):
+        nonlocal paused; paused=not paused
     signal.signal(signal.SIGTERM,halt); signal.signal(signal.SIGINT,halt)
+    if hasattr(signal,'SIGUSR1'): signal.signal(signal.SIGUSR1,toggle_pause)
     if a.apply:
         if os.geteuid()!=0 or not os.access(SWAPPINESS,os.W_OK): p.error('SYS-001: writable host sysctl and root required')
         lock=os.open('/run/fixswap-auto.lock',os.O_CREAT|os.O_NOFOLLOW|os.O_RDWR,0o600)
         try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except OSError: os.close(lock); p.error('another auto instance running')
-    last_discovery=-1e9; session=None; last_reclaim=-1e9; recovery=None; reclaim_delay=60; pending=None; pressure_wait=None
+    last_discovery=-1e9; session=None; last_reclaim=-1e9; recovery=None; reclaim_delay=60; pending=None; pressure_wait=None; paused=False; last_paused_emit=False; recovery_cumulative=0; recovery_backend=None
+    if a.recover_swap:
+        try:
+            from .page_recovery import resolve_backend
+            recovery_backend=resolve_backend(a.backend)
+        except ValueError as e: p.error(str(e))
     try:
         from .bus import Session
         session=Session(a.uri_state,a.apply).__enter__()
@@ -159,9 +170,36 @@ def main(argv):
                     else:
                         # Rotate explicit allowlist to avoid starving later processes.
                         a.reclaim_pid=a.reclaim_pid[1:]+a.reclaim_pid[:1]
+            if a.recover_swap and not limited:
+                if paused:
+                    if not last_paused_emit:
+                        emit('auto.recovery.paused',{'backend':recovery_backend,'cumulative_recovered_mib':round(recovery_cumulative/1048576,3)})
+                        last_paused_emit=True
+                elif not stop:
+                    if last_paused_emit:
+                        emit('auto.recovery.resumed',{'backend':recovery_backend})
+                        last_paused_emit=False
+                    try:
+                        from .multi_recovery import multi
+                        def progress(row):
+                            emit('auto.swap_recovery.progress',row)
+                        result=multi(session.call,a.identities,total_mib=a.recover_budget_mib,reserve=opts['reserve'],batch_mib=a.recover_batch_mib,rate_mib=a.rate_mib,max_rate_mib=a.max_rate_mib,backend=recovery_backend,apply=a.apply,progress=progress,until_reserve=True)
+                        recovered=int(result.get('observed_bytes',0))
+                        recovery_cumulative+=recovered
+                        swap_used_mib=s.get('swap_total',0)*s.get('swap',0)/100/1024
+                        report=dict(apply=a.apply,backend=recovery_backend,attempted_mib=result.get('attempted_mib',0),recovered_bytes=recovered,recovered_mib=round(recovered/1048576,3),cumulative_recovered_mib=round(recovery_cumulative/1048576,3),stop=result.get('stop'),eligible=result.get('eligible',0),swap_used_mib=round(swap_used_mib,2),eta_seconds=round(swap_used_mib/a.rate_mib,2) if a.rate_mib>0 else None,results=result.get('results',[]))
+                        emit('auto.swap_recovery',report)
+                        if ui.enabled:
+                            eta=report.get('eta_seconds'); eta_text=f"{eta/60:.1f} min" if isinstance(eta,(int,float)) else 'n/a'
+                            ui.draw(memory(),('APPLY ' if a.apply else 'DRY RUN ')+'RECOVER',f"Recovered {report['cumulative_recovered_mib']:.1f} MiB | attempted {report['attempted_mib']} MiB | ETA {eta_text} | {report['stop']}")
+                    except (OSError,ValueError,RuntimeError,KeyError,AttributeError) as e:
+                        emit('auto.swap_recovery.error',{'error':str(e)})
+                        a.recover_swap=False
             prev=s
             if a.once: break
             delay=cadence.next(s,d,opts['reserve'],pending is not None) if a.adaptive else a.interval
+            if a.recover_swap and a.apply and not paused:
+                delay=min(delay,1)
             if pressure_wait is not None:
                 reason=pressure_wait.wait(delay, lambda: stop)
                 if reason not in ("timer", "stop"):

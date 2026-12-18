@@ -82,6 +82,19 @@ def read_remote(pid, address):
     return True
 
 
+def resolve_backend(value):
+    if value in ('pread', 'process-vm-readv'):
+        return value
+    if value != 'auto':
+        raise ValueError('unsupported backend')
+    buf = C.c_ubyte(1)
+    try:
+        read_remote(os.getpid(), C.addressof(buf))
+        return 'process-vm-readv'
+    except OSError:
+        return 'pread'
+
+
 def batches(items, size, limit):
     from itertools import islice
     it = iter(islice(items, limit))

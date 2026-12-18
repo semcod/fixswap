@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.9.40] - 2026-12-18
+
+### Docs
+- Update CHANGELOG.md
+- Update README.md
+- Update docs/README.md
+- Update docs/auto-recovery.md
+
+### Test
+- Update tests/test_remote_read.py
+
+### Other
+- Update VERSION
+- Update reports/tests-0.9.40.txt
+- Update uv.lock
+
 ## [0.9.39] - 2026-12-18
 
 ### Docs
@@ -169,3 +185,6 @@ Read-only curses TUI with history and URI-routed dry-run planning.
 ## 0.9.38
 - Optional dynamic multi-process ranking with bounded headroom and no-progress exclusion.
 - Two regression tests.
+
+## 0.9.40
+- Integrate dynamic multi-process SWAP recovery, adaptive rate and automatic backend selection into `fixswap auto`; SIGUSR1 pause/resume and live recovered/ETA events.
