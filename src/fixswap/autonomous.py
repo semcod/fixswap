@@ -67,6 +67,6 @@ def main(argv):
     try:
         with open(filename) as f: identities=json.load(f)
         with Session(path,apply=a['apply']) as s:
-            print(json.dumps(control(s.call,identities,**a,emit=lambda row: print(json.dumps(row),flush=True)),flush=True))
+            print(json.dumps(control(s.call,identities,**a,emit=lambda row: print(json.dumps(row),flush=True))),flush=True)
     except KeyboardInterrupt: p.exit(130,'interrupted\n')
     except (OSError,ValueError,RuntimeError,ImportError,KeyError) as e: p.exit(1,f'stopped: {e}\n')

@@ -1,0 +1,36 @@
+{
+  "schema": "uritime.uribus/v1",
+  "ok": true,
+  "status": "succeeded",
+  "uri": "proc://fixswap/policy/calibrate",
+  "tenant": "default",
+  "actor": "local:uid:0",
+  "command_id": "480c43528e7e40afa872c52a5d59c808",
+  "plan_event_id": "uribus-plan-480c43528e7e40af",
+  "log_event_id": "uribus-log-480c43528e7e40af",
+  "node": "local",
+  "subject": "urt.default.log.policy.calibrate",
+  "replayed": false,
+  "result": {
+    "schema": "fixswap.calibration/v1",
+    "mode": "observe",
+    "reason": "natural recovery",
+    "rate_mib": 0,
+    "batch_mib": 0,
+    "reserve": 20,
+    "apply": false,
+    "authorized": false,
+    "samples": 5,
+    "kernel": {
+      "mode": "observe",
+      "swap_in_mib_s": 19.067025858837006,
+      "swap_out_mib_s": 0.0,
+      "net_decrease_mib_s": 17.8431141261901,
+      "seconds": 8.023709748056717,
+      "slab_kib": 12542544,
+      "reclaimable_kib": 9540188
+    },
+    "elapsed_s": 8.02717927203048,
+    "controller_cpu_s": 0.004480170999999977
+  }
+}

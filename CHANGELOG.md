@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.9.77] - 2026-12-18
+
+### Docs
+- Update CHANGELOG.md
+- Update README.md
+
+### Other
+- Update VERSION
+- Update reports/autonomous-dry-0976-patched.jsonl
+- Update reports/calibration-0976.json
+- Update uv.lock
+
 ## [0.9.76] - 2026-12-18
 
 ### Docs
@@ -296,3 +308,6 @@ Cross-cycle cgroup OOM guard for autonomous campaigns; advisory only.
 ## 0.9.76
 
 Fix URI Bus envelope handling in autonomous calibration and kernel-aware recovery. Skip unavailable or changed authorized identities before batches; never authorize replacements. In-flight failures remain fail-closed.
+
+## 0.9.77
+- Fix autonomous CLI output call and preserve fail-closed recovery discovery error handling.
