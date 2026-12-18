@@ -2,11 +2,11 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.49-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.19-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-2.5h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.53-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.21-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-2.6h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.1860 (12 commits)
-- 👤 **Human dev:** ~$250 (2.5h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.2093 (13 commits)
+- 👤 **Human dev:** ~$264 (2.6h @ $100/h, 30min dedup)
 
 Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
@@ -210,8 +210,14 @@ See [snapshot request contract](docs/snapshot-request.md) for Uncrash advisory e
 
 `fixswap tui` queries `protection/status` through the existing background worker every 30 seconds when idle. Service status is advisory; snapshot verification remains unavailable. No snapshot is triggered. Root user sessions report service status unknown.
 
-### Advisory protection handoff (0.9.48)
-`fixswap auto --protect-uncrash --event-log logs/events.jsonl` emits `auto.protection.request` (via `proc://fixswap/protection/request`) on eligible warning recommendations. Requests expire after 30 seconds, carry `snapshot_verified=false` and `apply=false`, and never execute a snapshot. See [snapshot request](docs/snapshot-request.md).
+### Adaptive page batches
+
+See [adaptive batch documentation](docs/adaptive-batch.md). Existing recovery commands automatically use adaptive batches with process-vm-readv.
+
+### Cancel a TUI campaign
+Press X to stop scheduling new batches. Q requests cancellation and waits for the current batch. A single Apply operation is not interrupted.
+
+Recovery timing reports: see [live profiler](docs/live-profiler.md).
 
 
 ## License

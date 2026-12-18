@@ -1,0 +1,3 @@
+# Recovery profiler
+
+Campaign reports aggregate existing page recovery timing_seconds into profile.seconds: safety, recheck, read, verify, throttle and other (unattributed elapsed time). Missing or invalid timing samples are ignored; samples counts accepted reports. measured_seconds covers accepted page recovery calls, not entire campaign wall time. Dynamic multi recovery retains per-campaign profiles. The wizard and CLI display the dominant phase after each completed campaign batch; TUI displays it after the campaign completes. No extra sampling thread or CPU/disk telemetry is introduced. This is not a hardware benchmark. Dry-run timings may primarily reflect scanning.

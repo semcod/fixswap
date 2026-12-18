@@ -8,7 +8,7 @@ class BatchTests(unittest.TestCase):
     def test_empty(self):
         self.assertEqual(list(batches([],32,100)),[])
     def test_invalid_batch(self):
-        for pages in ([],list(range(33))):
+        for pages in ([],list(range(129))):
             with self.assertRaises(ValueError): read_remote_batch(123,pages)
     def test_partial_single(self):
         with patch('fixswap.page_recovery.read_remote_batch',return_value=0):

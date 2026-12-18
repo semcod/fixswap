@@ -68,7 +68,7 @@ class IOVec(C.Structure):
 
 def read_remote_batch(pid, pages):
     """Read one byte per page; return completed prefix, never contents."""
-    if not 1 <= len(pages) <= 32:
+    if not 1 <= len(pages) <= 128:
         raise ValueError('invalid batch size')
     libc = C.CDLL(None, use_errno=True)
     fn = getattr(libc, 'process_vm_readv', None)
@@ -108,6 +108,18 @@ def batches(items, size, limit):
         yield group
 
 
+def next_batch_size(size, elapsed, pressures):
+    """Conservative feedback; grow only under low pressure and short calls."""
+    mem, io, cpu = pressures
+    if not all(math.isfinite(v) and 0 <= v <= 100 for v in pressures):
+        return 8
+    if elapsed >= .05 or mem >= 1 or io >= 1 or cpu >= 25:
+        return max(8, size // 2)
+    if elapsed < .01 and mem < .5 and io < .5 and cpu < 10:
+        return min(128, size * 2)
+    return size
+
+
 def pacing_delay(batch_bytes, rate_mib, elapsed):
     """No accumulated credit: slow batches never permit a later burst."""
     return max(0.0, batch_bytes / (rate_mib * 1024**2) - elapsed)
@@ -140,7 +152,15 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
             result['read_calls'] = 0
             result['timing_seconds'] = dict(safety=0.0, recheck=0.0, read=0.0, verify=0.0, throttle=0.0)
             timing = result['timing_seconds']
-            for group in batches(addresses(pm.fileno(), mappings, 262144), size, limit_mib*1024**2//PAGE):
+            from itertools import islice
+            pending = iter(islice(addresses(pm.fileno(), mappings, 262144), limit_mib*1024**2//PAGE))
+            result['max_batch_pages'] = size
+            result['batch_adjustments'] = 0
+            while True:
+                group = list(islice(pending, size))
+                if not group:
+                    break
+                result['max_batch_pages'] = max(result['max_batch_pages'], len(group))
                 result['selected_pages'] += len(group)
                 if not apply:
                     continue
@@ -148,7 +168,8 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
                 batch_started=t
                 verify(pid, expected)
                 m=memory()
-                if m['available_kib'] - len(group)*PAGE/1024 <= m['total_kib']*(reserve+5)/100 or any(not math.isfinite(value) or value>=threshold for value,threshold in [(psi('memory','full'),5),(psi('io','full'),5),(psi('cpu','some'),50)]):
+                pressures = (psi('memory','full'), psi('io','full'), psi('cpu','some'))
+                if m['available_kib'] - len(group)*PAGE/1024 <= m['total_kib']*(reserve+5)/100 or any(not math.isfinite(value) or value<0 or value>=threshold for value,threshold in zip(pressures,(5,5,50))):
                     result['stop']='pressure or reserve'; break
                 timing['safety'] += time.monotonic()-t
                 t=time.monotonic()
@@ -179,6 +200,10 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
                     result['errors']+=1
                     result['stop']='read error'; break
                 t=time.monotonic()
+                if backend == 'process-vm-readv':
+                    new_size = next_batch_size(size, t-batch_started, pressures)
+                    result['batch_adjustments'] += int(new_size != size)
+                    size = new_size
                 delay = pacing_delay(len(group)*PAGE, rate_mib, t-batch_started)
                 if delay:
                     time.sleep(delay)
@@ -186,6 +211,7 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
         finally:
             if mem: mem.close()
     verify(pid, expected)
+    result['final_batch_pages'] = size
     result['vm_swap_after_kib']=vm_swap(pid)
     result['after']=memory()
     result['observed_present_bytes']=result['present_after']*PAGE

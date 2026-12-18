@@ -6,6 +6,7 @@ from . import memory
 from .bus import Session
 from .multi_recovery import multi
 from .terminal import Dashboard
+from .profiler import detail
 
 
 def select(rows, text):
@@ -57,7 +58,7 @@ def main(argv):
             say('Cancelled'); return
         with Session(a.state, apply=a.apply) as s:
             ui.draw(memory(), 'START', 'Authorized selection' if a.apply else 'Dry run')
-            result = multi(s.call, ids, total_mib=a.total_mib, reserve=a.reserve, rate_mib=a.rate_mib, max_rate_mib=a.rate_mib, backend=a.backend, apply=a.apply, until_reserve=True, progress=lambda r: ui.draw(memory(),'RECOVERY',f"PID {r['pid']} | observed {r['session_observed_bytes']/1048576:.2f} MiB"))
+            result = multi(s.call, ids, total_mib=a.total_mib, reserve=a.reserve, rate_mib=a.rate_mib, max_rate_mib=a.rate_mib, backend=a.backend, apply=a.apply, until_reserve=True, progress=lambda r: ui.draw(memory(),'RECOVERY',f"PID {r['pid']} | observed {r['session_observed_bytes']/1048576:.2f} MiB | {detail(r.get('profile'))}"))
         print(json.dumps(result, indent=2))
     except (KeyboardInterrupt, EOFError): p.exit(130,'Cancelled\n')
     except (ValueError, OSError, RuntimeError, ImportError, KeyError) as e: p.exit(1,f'Stopped: {e}\n')

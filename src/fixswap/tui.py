@@ -4,10 +4,12 @@ import copy
 import curses
 import sys
 import time
+from threading import Event
 from concurrent.futures import ThreadPoolExecutor
 from collections import deque
 from . import memory
 from .bus import Session
+from .profiler import detail
 
 
 def spark(values):
@@ -29,9 +31,11 @@ class Jobs:
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.future = None
         self.kind = None
+        self.cancel = Event()
     def submit(self, kind, fn, *args):
         if self.future is not None:
             return False
+        self.cancel.clear()
         self.kind = kind
         self.future = self.pool.submit(fn, *args)
         return True
@@ -45,6 +49,7 @@ class Jobs:
         except Exception as e:
             return kind, None, type(e).__name__
     def close(self):
+        self.cancel.set()
         self.pool.shutdown(wait=True, cancel_futures=True)
 
 
@@ -62,13 +67,13 @@ def execute_plan(path, plan):
     with Session(path, apply=True) as session:
         return session.call("pages/recover", copy.deepcopy(plan))
 
-def execute_campaign(path, plan, total_mib):
+def execute_campaign(path, plan, total_mib, cancelled=lambda: False):
     from .multi_recovery import multi
     with Session(path, apply=True) as session:
         return multi(session.call, [copy.deepcopy(plan['expected_identity'])],
                      total_mib=total_mib, reserve=plan['reserve'], batch_mib=4,
                      rate_mib=plan['rate_mib'], max_rate_mib=plan['rate_mib'],
-                     backend=plan['backend'], apply=True, until_reserve=True)
+                     backend=plan['backend'], apply=True, until_reserve=True, cancelled=cancelled)
 
 
 def screen(win, session, reserve=20, rate=4, apply_path=None, campaign_mib=16):
@@ -104,7 +109,7 @@ def _screen(win, session, reserve, rate, jobs, apply_path=None, campaign_mib=16)
                 rows=unwrap(result)
                 selected=next((i for i,r in enumerate(rows) if r['identity']==old),0)
             elif kind=='Campaign':
-                message=f"Observed {result['observed_bytes']/1048576:.2f} MiB; attempted {result['attempted_mib']} MiB; {result['stop']}"
+                message=f"Observed {result['observed_bytes']/1048576:.2f} MiB; attempted {result['attempted_mib']} MiB; {result['stop']} | {detail(result.get('profile'))}"
             elif kind=='Apply':
                 result=unwrap(result)
                 message=f"Observed RAM {result['observed_present_bytes']/1048576:.2f} MiB; VmSwap delta {(result['vm_swap_before_kib']-result['vm_swap_after_kib'])/1024:+.2f} MiB; {result['stop']}"
@@ -124,7 +129,7 @@ def _screen(win, session, reserve, rate, jobs, apply_path=None, campaign_mib=16)
             if 0<=y<h-1 and w>1:
                 try: win.addnstr(y,0,s,w-1,attr)
                 except curses.error: pass
-        line(0,('FIXSWAP 0.9.49 | '+('EXPERIMENTAL APPLY ENABLED ' if apply_path else 'READ ONLY '))+('PAUSED' if paused else '|/-\\'[int(now*4)%4]),curses.A_BOLD)
+        line(0,('FIXSWAP 0.9.53 | '+('EXPERIMENTAL APPLY ENABLED ' if apply_path else 'READ ONLY '))+('PAUSED' if paused else '|/-\\'[int(now*4)%4]),curses.A_BOLD)
         line(1,f"RAM available {m['available_kib']/1048576:.2f} GiB  {history[-1]:.1f}%  reserve {reserve}%")
         line(2,'RAM  '+spark(history)); line(3,f"SWAP used {m['swap_used_kib']/1048576:.2f} GiB  net decrease {(initial-m['swap_used_kib'])/1024:+.1f} MiB")
         line(4,'SWAP '+spark(swaps)); line(5,f'Plan: {backend} | {rate} MiB/s | 4 MiB | no writes')
@@ -134,10 +139,12 @@ def _screen(win, session, reserve, rate, jobs, apply_path=None, campaign_mib=16)
         for i,r in enumerate(rows[start:start+count],start):
             name=''.join(c if c.isprintable() else '?' for c in r['name'])
             line(8+i-start,f"{r['pid']:<9} {r['swap_kib']/1024:9.1f} {r['rss_kib']/1024:10.1f}   {name}",curses.A_REVERSE if i==selected else 0)
-        line(h-4,(jobs.kind+" running..." if jobs.future is not None else message)); line(h-3,'Up/Down select | R plan | B backend | +/- rate')
-        line(h-2,f'A apply 4 MiB | C campaign {campaign_mib} MiB | P display | Q quit')
+        line(h-4,(jobs.kind+(" stopping after batch..." if jobs.cancel.is_set() else " running...") if jobs.future is not None else message)); line(h-3,'Up/Down select | R plan | B backend | +/- rate')
+        line(h-2,f'A apply 4 MiB | C campaign {campaign_mib} MiB | X stop campaign | P display | Q quit')
         win.refresh(); key=win.getch()
         if key in (ord('q'),ord('Q')): return
+        if key in (ord('x'),ord('X')) and jobs.kind=='Campaign' and jobs.future is not None:
+            jobs.cancel.set()
         if key in (ord('p'),ord('P')): paused=not paused
         if key==curses.KEY_UP: selected=max(0,selected-1)
         if key==curses.KEY_DOWN: selected=min(max(0,len(rows)-1),selected+1)
@@ -153,7 +160,7 @@ def _screen(win, session, reserve, rate, jobs, apply_path=None, campaign_mib=16)
         if key in (ord('a'),ord('A'),ord('c'),ord('C')):
             if not apply_path or not approved or not rows or rows[selected]['identity']!=approved['expected_identity'] or rate!=approved['rate_mib'] or backend!=approved['backend']:
                 message='Apply unavailable: enable explicitly and prepare matching plan'
-            elif (jobs.submit('Campaign',execute_campaign,apply_path,approved,campaign_mib) if key in (ord('c'),ord('C')) else jobs.submit('Apply',execute_plan,apply_path,approved)):
+            elif (jobs.submit('Campaign',execute_campaign,apply_path,approved,campaign_mib,jobs.cancel.is_set) if key in (ord('c'),ord('C')) else jobs.submit('Apply',execute_plan,apply_path,approved)):
                 approved=None
             else: message='Busy; retry after current operation'
 

@@ -2,44 +2,34 @@
 
 ## [Unreleased]
 
-## [0.9.49] - 2026-12-18
+## [0.9.53] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
 - Update docs/README.md
-- Update docs/auto-recovery.md
-- Update docs/backend-selection.md
-- Update docs/protection-watch.md
-- Update docs/snapshot-request.md
-- Update docs/uncrash-bridge.md
-- Update docs/unified-recovery.md
+- Update docs/adaptive-batch.md
+- Update docs/cancellation.md
+- Update docs/live-profiler.md
+- Update docs/snapshot-receipt.md
 
 ### Test
-- Update tests/test_activity.py
-- Update tests/test_backend_selection.py
-- Update tests/test_multi_recovery.py
-- Update tests/test_pacing.py
-- Update tests/test_page_states.py
-- Update tests/test_protection_watch.py
-- Update tests/test_ranking.py
-- Update tests/test_remote_read.py
-- Update tests/test_selection.py
+- Update tests/test_adaptive_batch.py
+- Update tests/test_cancellation.py
+- Update tests/test_page_batch.py
+- Update tests/test_profiler.py
+- Update tests/test_snapshot_receipt.py
 - Update tests/test_snapshot_request.py
-- ... and 4 more files
 
 ### Other
+- Update .subactor/recovery/cotutorial/runs/run_codex-old-releases_eaa3580e.json
 - Update VERSION
-- Update reports/tests-0.9.39.txt
-- Update reports/tests-0.9.40.txt
-- Update reports/tests-0.9.41.txt
-- Update reports/tests-0.9.42.txt
-- Update reports/tests-0.9.43.txt
-- Update reports/tests-0.9.44.txt
-- Update reports/tests-0.9.45.txt
-- Update reports/tests-0.9.46.txt
-- Update reports/tests-0.9.47.txt
-- ... and 3 more files
+- Update reports/tests-0.9.49.txt
+- Update reports/tests-0.9.50.txt
+- Update reports/tests-0.9.51.txt
+- Update reports/tests-0.9.52.txt
+- Update reports/tests-0.9.53.txt
+- Update uv.lock
 
 Local policy contract, typed events, report projection and adoption inventory.
 
@@ -218,3 +208,17 @@ Interactive recover wizard with explicit selection and APPLY confirmation.
 ## 0.9.49 — TUI protection status
 
 `fixswap tui` queries `protection/status` through the existing background worker every 30 seconds when idle. Service status is advisory; snapshot verification remains unavailable. No snapshot is triggered. Root user sessions report service status unknown.
+
+## 0.9.50
+
+- Adaptive process_vm_readv batches (8–128 pages), retaining safety checks.
+- Report batch adjustments and maximum/final sizes.
+
+## 0.9.51
+- Advisory snapshot receipt validation; no authenticated snapshot claims.
+
+## 0.9.52
+- Cooperative TUI campaign cancellation with X or Q; current bounded batch completes.
+
+## 0.9.53
+- Aggregate recovery phase timings and expose dominant phase in CLI and TUI.

@@ -1,0 +1,157 @@
+{
+  "schema": "cotutorial.run-state/v1",
+  "saved_at": 1797627840,
+  "tutorial": {
+    "schema": "cotutorial.tutorial/v1",
+    "id": "codex-old-releases",
+    "title": "Usuń stare wydania Codex",
+    "summary": "",
+    "generator": "manual",
+    "tags": [],
+    "plan_hash": "e4d393e503f0990af2dd9c7d83551f448c6b3ae8fa637bc0b537a8aa87ee580d",
+    "steps": [
+      {
+        "id": "plan",
+        "title": "Pokaż wydania do usunięcia",
+        "actor": "machine",
+        "kind": "read",
+        "description": "Pokaż wydania do usunięcia",
+        "depends_on": [],
+        "probe": {
+          "type": "shell",
+          "command": "bash /home/tom/github/semcod/fixos/.subactor/recovery/codex-old-releases-20261218/prune.sh plan",
+          "expect": {
+            "exit": 0,
+            "stdout_contains": "PLAN_OK"
+          },
+          "timeout": 180
+        },
+        "bang_links": [],
+        "bang_commands": [],
+        "boundary_code": null,
+        "requires_grant": false,
+        "status": "pending",
+        "human_input": {},
+        "actions": [],
+        "triggers": [],
+        "sensors": []
+      },
+      {
+        "id": "remove",
+        "title": "Usuń stare wydania",
+        "actor": "machine",
+        "kind": "write",
+        "description": "Zostają: bieżące, trzy najnowsze i każde używane. Historia rozmów nie jest ruszana.",
+        "depends_on": [
+          "plan"
+        ],
+        "probe": null,
+        "bang_links": [],
+        "bang_commands": [
+          "bash /home/tom/github/semcod/fixos/.subactor/recovery/codex-old-releases-20261218/prune.sh remove"
+        ],
+        "boundary_code": null,
+        "requires_grant": false,
+        "status": "pending",
+        "human_input": {},
+        "actions": [
+          {
+            "cmd": "bash /home/tom/github/semcod/fixos/.subactor/recovery/codex-old-releases-20261218/prune.sh remove"
+          }
+        ],
+        "triggers": [],
+        "sensors": []
+      },
+      {
+        "id": "verify",
+        "title": "Sprawdź, że Codex działa",
+        "actor": "machine",
+        "kind": "read",
+        "description": "Sprawdź, że Codex działa",
+        "depends_on": [
+          "remove"
+        ],
+        "probe": {
+          "type": "shell",
+          "command": "bash /home/tom/github/semcod/fixos/.subactor/recovery/codex-old-releases-20261218/prune.sh verify",
+          "expect": {
+            "exit": 0,
+            "stdout_contains": "CODEX_RELEASES_OK"
+          },
+          "timeout": 180
+        },
+        "bang_links": [],
+        "bang_commands": [],
+        "boundary_code": null,
+        "requires_grant": false,
+        "status": "pending",
+        "human_input": {},
+        "actions": [],
+        "triggers": [],
+        "sensors": []
+      }
+    ]
+  },
+  "run": {
+    "run_id": "run_codex-old-releases_eaa3580e",
+    "tutorial_id": "codex-old-releases",
+    "plan_hash": "e4d393e503f0990af2dd9c7d83551f448c6b3ae8fa637bc0b537a8aa87ee580d",
+    "overall_status": "completed",
+    "step_results": {
+      "plan": {
+        "probe": "shell",
+        "exit": 0,
+        "stdout": "374\t/home/tom/.codex/packages/app-server-daemon/releases/0.157.1-x86_64-unknown-linux-musl\n424\t/home/tom/.codex/packages/app-server-daemon/releases/0.158.0-x86_64-unknown-linux-musl\n424\t/home/tom/.codex/packages/app-server-daemon/releases/0.159.0-x86_64-unknown-linux-musl\n424\t/home/tom/.codex/packages/app-server-daemon/releases/0.159.1-x86_64-unknown-linux-musl\n424\t/home/tom/.codex/packages/app-server-daemon/releases/0.159.2-x86_64-unknown-linux-musl\n425\t/home/tom/.codex/packages/app-server-daemon/releases/0.159.3-x86_64-unknown-linux-musl\n427\t/home/tom/.codex/packages/app-server-daemon/releases/0.160.0-x86_64-unknown-linux-musl\n427\t/home/tom/.codex/packages/app-server-daemon/releases/0.160.1-x86_64-unknown-linux-musl\n430\t/home/tom/.codex/packages/app-server-daemon/releases/0.161.0-x86_64-unknown-linux-musl\n432\t/home/tom/.codex/packages/app-server-daemon/releases/0.162.0-x86_64-unknown-linux-musl\n432\t/home/tom/.codex/packages/app-server-daemon/releases/0.162.1-x86_64-unknown-linux-musl\n411\t/home/tom/.codex/packages/app-server-daemon/releases/0.163.0-x86_64-unknown-linux-musl\n424\t/home/tom/.codex/packages/app-server-daemon/releases/0.164.0-x86_64-unknown-linux-musl\n426\t/home/tom/.codex/packages/app-server-daemon/releases/0.165.0-x86_64-unknown-linux-musl\n517\t/home/tom/.codex/packages/app-server-daemon/releases/0.166.0-x86_64-unknown-linux-musl\n516\t/home/tom/.codex/packages/app-server-daemon/releases/0.167.0-x86_64-unknown-linux-musl\n516\t/home/tom/.codex/packages/app-server-daemon/releases/0.167.1-x86_64-unknown-linux-musl\n516\t/home/tom/.codex/packages/app-server-daemon/releases/0.167.2-x86_64-unknown-linux-musl\n522\t/home/tom/.codex/packages/app-server-daemon/releases/0.168.0-x86_64-unknown-linux-musl\n475\t/home/tom/.codex/packages/app-server-daemon/releases/0.169.0-x86_64-unknown-linux-musl\n475\t/home/tom/.codex/packages/app-server-daemon/releases/0.169.1-x86_64-unknown-linux-musl\n479\t/home/tom/.codex/packages/app-server-daemon/releases/0.170.0-x86_64-unknown-linux-mus",
+        "stdoutSha256": "7c312660c8c3a73626b8d44c0531e5e458245673d50060f0bab646b17d72efff",
+        "status": "passed",
+        "message": "shell probe exited 0 (5337 B stdout)."
+      },
+      "remove": {
+        "status": "passed",
+        "executor": "shell",
+        "message": "1 step command(s) exited as expected.",
+        "commands": [
+          {
+            "command": "bash /home/tom/github/semcod/fixos/.subactor/recovery/codex-old-releases-20261218/prune.sh remove",
+            "probe": "shell",
+            "exit": 0,
+            "stdout": "removed /home/tom/.codex/packages/app-server-daemon/releases/0.157.1-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.158.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.159.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.159.1-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.159.2-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.159.3-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.160.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.160.1-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.161.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.162.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.162.1-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.163.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.164.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.165.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.166.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.167.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.167.1-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.167.2-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.168.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.169.0-x86_64-unknown-linux-musl\nremoved /home/tom/.codex/packages/app-server-daemon/releases/0.169.1-x86_64-unknown-linux-musl\nremov",
+            "stdoutSha256": "40b72fee3054ce014ea9426c490a171e6f1200ba07f1ecea386d47812744c8e5",
+            "status": "passed",
+            "message": "shell probe exited 0 (5551 B stdout)."
+          }
+        ]
+      },
+      "verify": {
+        "probe": "shell",
+        "exit": 0,
+        "stdout": "codex-cli 0.179.0\ncodex-cli 0.179.0\nCODEX_RELEASES_OK\n",
+        "stdoutSha256": "4e1ee7051924dde938c6318c03c4bb9e1fe46701d17d1718e8722dd410434864",
+        "status": "passed",
+        "message": "shell probe exited 0 (54 B stdout)."
+      }
+    },
+    "waves": [
+      {
+        "wave": 0,
+        "id": "plan",
+        "actor": "machine",
+        "next_state": "ready_machine"
+      },
+      {
+        "wave": 1,
+        "id": "remove",
+        "actor": "machine",
+        "next_state": "blocked"
+      },
+      {
+        "wave": 2,
+        "id": "verify",
+        "actor": "machine",
+        "next_state": "blocked"
+      }
+    ],
+    "schema": "cotutorial.run/v1",
+    "oqllm_analysis": null
+  }
+}

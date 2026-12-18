@@ -5,13 +5,14 @@ from . import memory
 from .identity import verify
 from .continuous import campaign
 from .terminal import Dashboard
+from .profiler import detail
 from .activity import ActivityRanker
 
 
 def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
           rate_mib=4, max_rate_mib=16, backend='process-vm-readv',
           apply=False, progress=lambda x: None, identify=verify, run=campaign,
-          until_reserve=False, observe=memory):
+          until_reserve=False, observe=memory, cancelled=lambda: False):
     if type(total_mib) is not int or not 1<=total_mib<=32768:
         raise ValueError('invalid shared budget')
     if not all(type(v) is int for v in (reserve,batch_mib,rate_mib,max_rate_mib)) or not (20<=reserve<=80 and 1<=batch_mib<=64 and 1<=rate_mib<=max_rate_mib<=16):
@@ -25,19 +26,20 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
         identify(item['pid'],item)
         allowed[item['pid']]=item
     if until_reserve:
-        return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe)
+        return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe, cancelled=cancelled)
     rows=call('process/rank',dict(limit=100,min_swap_mib=1))
     if isinstance(rows,dict): rows=rows['result']
     selected=sorted((r for r in rows if r['pid'] in allowed and r['identity']==allowed[r['pid']]),key=lambda r:(-r['swap_kib'],r['pid']))
     attempted=observed=0; results=[]; stop='candidates exhausted'
     for row in selected:
+        if cancelled(): stop="cancelled"; break
         if attempted>=total_mib: stop='budget reached'; break
         pid=row['pid']; identify(pid,allowed[pid])
         size=min(total_mib-attempted,max(1,row['swap_kib']//1024))
         def report(r):
             progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
         try:
-            result=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=batch_mib,rate_mib=rate_mib,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report)
+            result=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=batch_mib,rate_mib=rate_mib,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled} if run is campaign else {}))
         except (OSError,ValueError,RuntimeError,KeyError) as error:
             results.append(dict(pid=pid,attempted_mib=0,observed_bytes=0,stop='candidate error',error=type(error).__name__))
             continue
@@ -49,11 +51,12 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
 
 
 def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
-            max_rate_mib, backend, apply, progress, identify, run, observe):
+            max_rate_mib, backend, apply, progress, identify, run, observe, cancelled=lambda: False):
     """Refresh ranking between bounded batches; never expand authorization."""
     attempted=observed=0; results=[]; excluded=set(); eligible=set()
     stop='budget reached'; current=rate_mib; activity=ActivityRanker()
     while attempted<total_mib:
+        if cancelled(): stop="cancelled"; break
         m=observe(); total=m['total_kib']; available=m['available_kib']
         if total<=0 or not 0<=available<=total:
             stop='invalid memory metrics'; break
@@ -72,7 +75,7 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
         def report(r):
             progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
         try:
-            r=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=size,rate_mib=current,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report)
+            r=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=size,rate_mib=current,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled} if run is campaign else {}))
         except (OSError,ValueError,RuntimeError,KeyError) as error:
             results.append(dict(pid=pid,attempted_mib=0,observed_bytes=0,stop='candidate error',error=type(error).__name__))
             excluded.add(pid)
@@ -81,7 +84,7 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
         if not 0<=used<=size or not 0<=gain<=used*1048576:
             raise RuntimeError('invalid batch accounting')
         attempted+=used; observed+=gain
-        results.append(dict(pid=pid,attempted_mib=used,observed_bytes=gain,stop=r['stop']))
+        results.append(dict(pid=pid,attempted_mib=used,observed_bytes=gain,stop=r['stop'],profile=r.get('profile')))
         if not apply: stop='dry-run: one batch'; break
         if r['stop'] not in ('budget reached','no confirmed progress'):
             stop=r['stop']; break
@@ -131,7 +134,7 @@ def main(argv):
                     print(json.dumps(dict(apply=False,stop='no candidates',results=[]))); return
             ui.draw(memory(),'START','Multi-process recovery')
             def progress(r):
-                ui.draw(memory(),'RECOVERY',f"PID {r['pid']} | observed {r['session_observed_bytes']/1048576:.2f} MiB | attempted {r['session_attempted_mib']} MiB")
+                ui.draw(memory(),'RECOVERY',f"PID {r['pid']} | observed {r['session_observed_bytes']/1048576:.2f} MiB | attempted {r['session_attempted_mib']} MiB | {detail(r.get('profile'))}")
             result=multi(s.call,**a,progress=progress)
             print(json.dumps(result,indent=2))
     except KeyboardInterrupt: p.exit(130,'interrupted\n')

@@ -6,12 +6,13 @@ import math
 from .identity import verify
 from . import memory
 from .terminal import Dashboard
+from .profiler import Profile, detail
 from .recovery_rate import next_rate, pressures
 
 
 def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
              batch_mib=16, rate_mib=4, backend='process-vm-readv',
-             apply=False, progress=lambda x: None, adaptive_rate=False, max_rate_mib=16, auto_resume=False, max_wait_seconds=120):
+             apply=False, progress=lambda x: None, adaptive_rate=False, max_rate_mib=16, auto_resume=False, max_wait_seconds=120, cancelled=lambda: False):
     if not all(type(v) is int for v in (pid,reserve,total_mib,batch_mib,rate_mib)) or not (pid>1 and 20<=reserve<=80 and 1<=total_mib<=32768 and 1<=batch_mib<=64 and 1<=rate_mib<=16):
         raise ValueError('invalid campaign parameters')
     if backend not in ('pread','process-vm-readv') or (apply and not expected_identity):
@@ -27,6 +28,7 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
         nonlocal waited, pauses
         pauses+=1; stable=0
         while waited < max_wait_seconds:
+            if cancelled(): return False
             verify(pid,expected_identity)
             m=memory(); values=pressures()
             if len(values)!=3 or any(not math.isfinite(v) or v<0 for v in values):
@@ -40,8 +42,9 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
         return False
     current_rate=rate_mib
     attempted=observed=0; rounds=0; stop='budget reached'; started=time.monotonic()
-    initial=memory(); last=initial
+    initial=memory(); last=initial; profile=Profile()
     while attempted<total_mib:
+        if cancelled(): stop="cancelled"; break
         last=memory()
         if last['available_kib']<=last['total_kib']*(reserve+5)/100:
             if auto_resume and apply and wait_safe():
@@ -58,6 +61,7 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
             current_rate=min(current_rate,proposed) if rounds == 0 else proposed
         size=min(batch_mib,total_mib-attempted)
         args=dict(pid=pid,expected_identity=expected_identity,reserve=reserve,limit_mib=size,rate_mib=current_rate,backend=backend)
+        if cancelled(): stop='cancelled'; break
         response=call('pages/recover',args)
         if not isinstance(response,dict):
             raise RuntimeError('page recovery unavailable: invalid_response')
@@ -68,18 +72,20 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
         r=response.get('result', response)
         if not isinstance(r,dict) or 'vm_swap_before_kib' not in r or 'vm_swap_after_kib' not in r:
             raise RuntimeError('page recovery unavailable: invalid_result')
+        profile.add(r)
         rounds+=1; attempted+=size
         delta=r['vm_swap_before_kib']-r['vm_swap_after_kib']
         confirmed=min(max(0,delta)*1024,r['observed_present_bytes']) if apply else 0
         observed+=confirmed
-        progress(dict(rounds=rounds,attempted_mib=attempted,observed_bytes=observed,rate_mib=current_rate,last=r))
+        progress(dict(rounds=rounds,attempted_mib=attempted,observed_bytes=observed,rate_mib=current_rate,last=r,profile=profile.report()))
+        if cancelled(): stop='cancelled'; break
         if not apply: stop='dry-run: one batch'; break
         if r['stop']=='pressure or reserve' and auto_resume and attempted<total_mib:
             if wait_safe():
                 current_rate=1; continue
         if r['stop']!='scan complete': stop=r['stop']; break
         if confirmed<=0: stop='no confirmed progress'; break
-    return dict(pid=pid,apply=apply,rounds=rounds,attempted_mib=attempted,observed_bytes=observed,stop=stop,final_rate_mib=current_rate,adaptive_rate=adaptive_rate,pauses=pauses,waited_seconds=waited,before=initial,after=memory(),elapsed_seconds=time.monotonic()-started)
+    return dict(profile=profile.report(),pid=pid,apply=apply,rounds=rounds,attempted_mib=attempted,observed_bytes=observed,stop=stop,final_rate_mib=current_rate,adaptive_rate=adaptive_rate,pauses=pauses,waited_seconds=waited,before=initial,after=memory(),elapsed_seconds=time.monotonic()-started)
 
 
 def main(argv):
@@ -99,7 +105,7 @@ def main(argv):
         a["backend"] = resolve(a["backend"], a.pop("benchmark_report"))
         with Session(path,apply=a['apply']) as s:
             def progress(r):
-                ui.draw(memory(),r.get('phase','BATCH COMPLETE'),f"Batches {r['rounds']} | observed {r['observed_bytes']/1048576:.2f} MiB | rate {r['rate_mib']} MiB/s")
+                ui.draw(memory(),r.get('phase','BATCH COMPLETE'),f"Batches {r['rounds']} | observed {r['observed_bytes']/1048576:.2f} MiB | rate {r['rate_mib']} MiB/s | {detail(r.get('profile'))}")
             ui.draw(memory(),'START', 'Adaptive rate' if a['adaptive_rate'] else 'Fixed rate')
             result=campaign(s.call,**a,progress=progress)
             ui.finish(); print(json.dumps(result,indent=2))
