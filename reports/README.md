@@ -23,3 +23,7 @@ Autotune candidates are observational only; see docs/autotune.md.
 0.9.14: tests-0.9.14.txt records local regression tests; no kernel benchmark was run.
 
 0.9.15: tests-0.9.15.txt records local unit/HTTP results; URI runtime skipped. Node syntax check passed. Docker/QEMU and browser rendering not run.
+
+See tests-0.9.16.txt for local regression results. Docker/QEMU not executed.
+
+Report reads retained JSONL segments in chronological order.

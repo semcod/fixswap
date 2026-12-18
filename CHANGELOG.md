@@ -2,14 +2,25 @@
 
 ## [Unreleased]
 
-## [0.9.16] - 2026-12-18
+## [0.9.17] - 2026-12-18
 
 ### Docs
+- Update CHANGELOG.md
 - Update README.md
+- Update docs/README.md
+- Update docs/retention.md
+- Update docs/workloads.md
+- Update logs/README.md
+- Update reports/README.md
+
+### Test
+- Update tests/test_retention.py
+- Update tests/test_workloads.py
 
 ### Other
-- Update .env.example
-- Update .gitignore
+- Update VERSION
+- Update reports/tests-0.9.16.txt
+- Update reports/tests-0.9.17.txt
 - Update uv.lock
 
 Local policy contract, typed events, report projection and adoption inventory.
@@ -83,3 +94,9 @@ Adaptive reclaim plans (4–64 MiB), policy cap and round-robin explicit PID all
 ## 0.9.15
 - Web Autotune and read-only adaptive reclaim plan through URI Bus.
 - HTTP validation and regression test.
+
+## 0.9.16
+Read-only workload inventory via URI Bus and HTTP; no automatic workload actions.
+
+## 0.9.17
+- Bounded JSONL rotation and streaming reports.

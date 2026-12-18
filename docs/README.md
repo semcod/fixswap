@@ -21,3 +21,7 @@ These are local WellManifest-inspired documents; upstream compliance is pending 
 - [Autotune](autotune.md)
 
 - [Adaptive reclaim](adaptive-reclaim.md)
+
+- [Workload inventory](workloads.md)
+
+See [event retention](retention.md).

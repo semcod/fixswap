@@ -33,3 +33,7 @@ Kernel matrix stdout is a JSON measurement report, not a URI Bus event.
 0.9.14: auto.reclaim.plan records the selected batch and limit; auto.reclaim.result records advised bytes, not recovered bytes.
 
 0.9.15: Autotune web queries use existing URI Bus audit; no new persistent event type.
+
+Workload inventory is a read-only URI query; upstream URTLog integration remains unverified.
+
+JSONL rotation: 8 MiB + four archives; see docs/retention.md.
