@@ -45,7 +45,11 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
         size=min(total_mib-attempted,max(1,row['swap_kib']//1024))
         def report(r):
             progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
-        result=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=batch_mib,rate_mib=rate_mib,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled} if run is campaign else {}))
+        try:
+            result=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=batch_mib,rate_mib=rate_mib,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled} if run is campaign else {}))
+        except (OSError,ValueError,RuntimeError,KeyError) as error:
+            results.append(dict(pid=pid,attempted_mib=0,observed_bytes=0,stop='candidate error',error=type(error).__name__))
+            continue
         results.append(result); attempted+=result['attempted_mib']; observed+=result['observed_bytes']
         if result['stop'] not in ('budget reached','no confirmed progress','dry-run: one batch'):
             stop=result['stop']; break
@@ -93,7 +97,12 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
         size=min(batch_mib,total_mib-attempted,headroom,row['swap_kib']//1024)
         def report(r):
             progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
-        r=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=size,rate_mib=current,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled, "carry_rate": bool(results)} if run is campaign else {}))
+        try:
+            r=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=size,rate_mib=current,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled, "carry_rate": bool(results)} if run is campaign else {}))
+        except (OSError,ValueError,RuntimeError,KeyError) as error:
+            results.append(dict(pid=pid,attempted_mib=0,observed_bytes=0,stop='candidate error',error=type(error).__name__))
+            excluded.add(pid)
+            continue
         used=r['attempted_mib']; gain=r['observed_bytes']
         if not 0<=used<=size or not 0<=gain<=used*1048576:
             raise RuntimeError('invalid batch accounting')

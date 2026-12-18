@@ -1,0 +1,40 @@
+{
+  "apply": true,
+  "attempted_mib": 0,
+  "observed_bytes": 0,
+  "stop": "resume unavailable or wait budget exhausted",
+  "results": [
+    {
+      "pid": 30513,
+      "attempted_mib": 0,
+      "observed_bytes": 0,
+      "stop": "adaptive pressure or unavailable PSI",
+      "profile": {
+        "samples": 0,
+        "measured_seconds": 0.0,
+        "seconds": {
+          "safety": 0.0,
+          "recheck": 0.0,
+          "read": 0.0,
+          "verify": 0.0,
+          "throttle": 0.0,
+          "other": 0.0
+        },
+        "dominant": null
+      },
+      "rate_mib": 4,
+      "stop_detail": {
+        "available_pct": 51.051824494672466,
+        "pressures": [
+          0.02,
+          0.01,
+          67.28
+        ]
+      }
+    }
+  ],
+  "eligible": 89,
+  "until_reserve": true,
+  "waited_seconds": 300.0039771570591,
+  "pauses": 1
+}

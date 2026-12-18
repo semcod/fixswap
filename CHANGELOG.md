@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.9.58] - 2026-12-18
+
+### Docs
+- Update CHANGELOG.md
+- Update README.md
+
+### Test
+- Update tests/test_discovery_errors.py
+
+### Other
+- Update VERSION
+- Update reports/recovery-0957.json
+- Update reports/tests-0.9.58.txt
+- Update uv.lock
+
 ## [0.9.57] - 2026-12-18
 
 ### Docs
@@ -234,3 +249,6 @@ Interactive recover wizard with explicit selection and APPLY confirmation.
 
 ## 0.9.57
 - Optional bounded multi-process recovery resume after pressure stops; three stable samples, unchanged hard limits, shared wait budget.
+
+## 0.9.58
+- Recovery discovery skips inaccessible candidates and campaign rejects malformed URI error responses.

@@ -63,7 +63,15 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
         args=dict(pid=pid,expected_identity=expected_identity,reserve=reserve,limit_mib=size,rate_mib=current_rate,backend=backend)
         if cancelled(): stop='cancelled'; break
         response=call('pages/recover',args)
-        r=response.get('result',response)
+        if not isinstance(response,dict):
+            raise RuntimeError('page recovery unavailable: invalid_response')
+        if response.get('ok') is False:
+            error=response.get('error')
+            code=error.get('code') if isinstance(error,dict) else type(error).__name__ if error else 'recovery_error'
+            raise RuntimeError(f'page recovery unavailable: {code}')
+        r=response.get('result', response)
+        if not isinstance(r,dict) or 'vm_swap_before_kib' not in r or 'vm_swap_after_kib' not in r:
+            raise RuntimeError('page recovery unavailable: invalid_result')
         profile.add(r)
         rounds+=1; attempted+=size
         delta=r['vm_swap_before_kib']-r['vm_swap_after_kib']
