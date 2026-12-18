@@ -5,16 +5,18 @@ from . import memory
 from .identity import verify
 from .continuous import campaign
 from .terminal import Dashboard
+from .page_recovery import resolve_backend
 
 
 def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
-          rate_mib=4, max_rate_mib=16, backend='process-vm-readv',
+          rate_mib=4, max_rate_mib=16, backend='auto',
           apply=False, progress=lambda x: None, identify=verify, run=campaign,
           until_reserve=False, observe=memory):
     if type(total_mib) is not int or not 1<=total_mib<=32768:
         raise ValueError('invalid shared budget')
     if not all(type(v) is int for v in (reserve,batch_mib,rate_mib,max_rate_mib)) or not (20<=reserve<=80 and 1<=batch_mib<=64 and 1<=rate_mib<=max_rate_mib<=16):
         raise ValueError('invalid recovery settings')
+    backend = resolve_backend(backend)
     if not isinstance(identities,list) or not 1<=len(identities)<=100:
         raise ValueError('provide 1–100 explicit identities')
     allowed={}
@@ -27,7 +29,7 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
         return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe)
     rows=call('process/rank',dict(limit=100,min_swap_mib=1))
     if isinstance(rows,dict): rows=rows['result']
-    selected=sorted((r for r in rows if r['pid'] in allowed and r['identity']==allowed[r['pid']]),key=lambda r:(-r['swap_kib'],r['pid']))
+    selected=sorted((r for r in rows if r['pid'] in allowed and r['identity']==allowed[r['pid']]),key=lambda r:(r.get('busy',False),-r['swap_kib'],r['pid']))
     attempted=observed=0; results=[]; stop='candidates exhausted'
     for row in selected:
         if attempted>=total_mib: stop='budget reached'; break
@@ -57,7 +59,7 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
             stop='reserve'; break
         rows=call('process/rank',dict(limit=100,min_swap_mib=1))
         if isinstance(rows,dict): rows=rows['result']
-        rows=sorted((r for r in rows if r['pid'] in allowed and r['pid'] not in excluded and r['identity']==allowed[r['pid']] and r['swap_kib']>=1024),key=lambda r:(-r['swap_kib'],r['pid']))
+        rows=sorted((r for r in rows if r['pid'] in allowed and r['pid'] not in excluded and r['identity']==allowed[r['pid']] and r['swap_kib']>=1024),key=lambda r:(r.get('busy',False),-r['swap_kib'],r['pid']))
         if not rows:
             stop='candidates exhausted'; break
         eligible.update(r['pid'] for r in rows)
@@ -84,7 +86,7 @@ def main(argv):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--identities',required=True,type=json.loads)
     for name,default in [('total-mib',256),('reserve',20),('batch-mib',16),('rate-mib',4),('max-rate-mib',16)]: p.add_argument('--'+name,type=int,default=default)
-    p.add_argument('--backend',choices=['pread','process-vm-readv'],default='process-vm-readv')
+    p.add_argument('--backend',choices=['auto','pread','process-vm-readv'],default='auto')
     p.add_argument('--until-reserve',action='store_true'); p.add_argument('--apply',action='store_true'); p.add_argument('--no-ui',action='store_true'); p.add_argument('--state',default='.fixswap-uribus')
     a=vars(p.parse_args(argv)); path=a.pop('state'); ui=Dashboard(a['reserve'],enabled=not a.pop('no_ui'))
     try:

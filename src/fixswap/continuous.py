@@ -7,13 +7,15 @@ from .identity import verify
 from . import memory
 from .terminal import Dashboard
 from .recovery_rate import next_rate, pressures
+from .page_recovery import resolve_backend
 
 
 def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
-             batch_mib=16, rate_mib=4, backend='process-vm-readv',
+             batch_mib=16, rate_mib=4, backend='auto',
              apply=False, progress=lambda x: None, adaptive_rate=False, max_rate_mib=16, auto_resume=False, max_wait_seconds=120):
     if not all(type(v) is int for v in (pid,reserve,total_mib,batch_mib,rate_mib)) or not (pid>1 and 20<=reserve<=80 and 1<=total_mib<=32768 and 1<=batch_mib<=64 and 1<=rate_mib<=16):
         raise ValueError('invalid campaign parameters')
+    backend = resolve_backend(backend)
     if backend not in ('pread','process-vm-readv') or (apply and not expected_identity):
         raise ValueError('backend or explicit identity invalid')
     if type(max_rate_mib) is not int or not rate_mib <= max_rate_mib <= 16:
@@ -80,7 +82,7 @@ def main(argv):
     p.add_argument('--pid',type=int,required=True)
     p.add_argument('--expected-identity',type=json.loads)
     for name,default in [('reserve',20),('total-mib',256),('batch-mib',16),('rate-mib',4)]: p.add_argument('--'+name,type=int,default=default)
-    p.add_argument('--backend',choices=['pread','process-vm-readv'],default='process-vm-readv')
+    p.add_argument('--backend',choices=['auto','pread','process-vm-readv'],default='auto')
     p.add_argument('--adaptive-rate',action='store_true'); p.add_argument('--max-rate-mib',type=int,default=16)
     p.add_argument('--auto-resume',action='store_true'); p.add_argument('--max-wait-seconds',type=int,default=120)
     p.add_argument('--apply',action='store_true'); p.add_argument('--no-ui',action='store_true'); p.add_argument('--state',default='.fixswap-uribus')

@@ -188,3 +188,6 @@ Read-only curses TUI with history and URI-routed dry-run planning.
 
 ## 0.9.40
 - Integrate dynamic multi-process SWAP recovery, adaptive rate and automatic backend selection into `fixswap auto`; SIGUSR1 pause/resume and live recovered/ETA events.
+
+## 0.9.41
+- Activity-aware process ranking (state/CPU ticks, running processes deprioritized) and `--backend auto` selection for recover-loop/recover-multi.
