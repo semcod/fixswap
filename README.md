@@ -2,11 +2,11 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.30-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.15-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-1.5h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.34-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.16-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-1.6h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.1497 (6 commits)
-- 👤 **Human dev:** ~$150 (1.5h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.1637 (7 commits)
+- 👤 **Human dev:** ~$163 (1.6h @ $100/h, 30min dedup)
 
 Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
@@ -141,6 +141,22 @@ Inside a disposable VM with active swap: `sudo env PYTHONPATH=src python3 lab/co
 
 ### Terminal dashboard
 Run `fixswap tui --reserve 20` in a TTY. R plans only, B changes backend, +/- changes planned rate, P pauses, Q quits. Requires URI Bus. Global swap delta is not proof of recovery.
+
+### 0.9.31
+TUI ranking and dry-run planning run in a single background worker. Rate changes affect subsequent plans only. Q waits for the current request before closing. No active migration is enabled.
+
+### Experimental TUI execution (0.9.32)
+`fixswap tui --enable-apply` enables A after a successful R plan for the same selected identity, rate and backend. Each authorization is single-use and capped at 4 MiB. Default TUI remains read-only. Q waits for the current operation; P pauses display only. Test only on disposable processes. Observed residency and net VmSwap change are separate metrics.
+
+### 0.9.33: batched page recovery
+`fixswap pages --backend process-vm-readv` groups up to 32 pages per call.
+Safety checks occur before each batch (up to 128 KiB on 4 KiB pages).
+Partial reads stop the operation. Reports include `batch_pages` and `read_calls`.
+The existing rate and total limits remain unchanged. Live swap benchmark required.
+
+### Bounded recovery campaign (experimental)
+
+`fixswap recover-loop --pid PID --total-mib 256 --batch-mib 16` previews one batch. Add `--apply --expected-identity JSON` only for an explicitly authorized test process. Each batch routes through URI Bus; stops on reserve + 5 percentage points, backend stop, or no observed progress. The total is a requested scan budget, not a guaranteed recovered amount. Dashboard updates between batches. No automatic multi-process migration.
 
 
 ## License

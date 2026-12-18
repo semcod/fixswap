@@ -2,28 +2,23 @@
 
 ## [Unreleased]
 
-## [0.9.30] - 2026-12-18
+## [0.9.34] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
-- Update docs/page-benchmark.md
-- Update docs/remote-read.md
 
 ### Test
-- Update tests/test_compare_pages.py
-- Update tests/test_page_benchmark.py
-- Update tests/test_remote_read.py
-- Update tests/test_tui.py
+- Update tests/test_continuous.py
+- Update tests/test_page_batch.py
+- Update tests/test_tui_jobs.py
 
 ### Other
 - Update VERSION
-- Update lab/compare_pages.py
-- Update lab/page_benchmark.py
-- Update reports/tests-0.9.27.txt
-- Update reports/tests-0.9.28.txt
-- Update reports/tests-0.9.29.txt
-- Update reports/tests-0.9.30.txt
+- Update reports/tests-0.9.31.txt
+- Update reports/tests-0.9.32.txt
+- Update reports/tests-0.9.33.txt
+- Update reports/tests-0.9.34.txt
 - Update uv.lock
 
 Local policy contract, typed events, report projection and adoption inventory.
@@ -142,3 +137,15 @@ Experimental pagemap/pread recovery, explicit identity, bounded scan, pidfd fall
 
 ## 0.9.30
 Read-only curses TUI with history and URI-routed dry-run planning.
+
+## 0.9.31
+- Asynchronous read-only TUI ranking and planning; one outstanding URI call. Shutdown waits for the current call.
+
+## 0.9.32
+- Explicit single-use TUI apply for matching 4 MiB plan; separate execution session.
+
+## 0.9.33
+- Batch process_vm_readv, bounded prefix accounting and safety checks per batch.
+
+## 0.9.34
+- Bounded recovery campaign via URI Bus with per-batch feedback.

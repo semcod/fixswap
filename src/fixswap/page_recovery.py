@@ -50,8 +50,10 @@ class IOVec(C.Structure):
     _fields_ = [('base', C.c_void_p), ('length', C.c_size_t)]
 
 
-def read_remote(pid, address):
-    """Fault one byte without retaining or returning target contents."""
+def read_remote_batch(pid, pages):
+    """Read one byte per page; return completed prefix, never contents."""
+    if not 1 <= len(pages) <= 32:
+        raise ValueError('invalid batch size')
     libc = C.CDLL(None, use_errno=True)
     fn = getattr(libc, 'process_vm_readv', None)
     if fn is None:
@@ -59,17 +61,35 @@ def read_remote(pid, address):
     fn.argtypes = [C.c_int, C.POINTER(IOVec), C.c_ulong,
                    C.POINTER(IOVec), C.c_ulong, C.c_ulong]
     fn.restype = C.c_ssize_t
-    buf = C.c_ubyte()
-    local = IOVec(C.addressof(buf), 1)
-    remote = IOVec(address, 1)
+    buf = (C.c_ubyte * len(pages))()
+    local = IOVec(C.addressof(buf), len(pages))
+    remote = (IOVec * len(pages))(*(IOVec(addr, 1) for addr in pages))
     try:
-        n = fn(pid, C.byref(local), 1, C.byref(remote), 1, 0)
-        if n != 1:
-            err = C.get_errno() if n < 0 else 5
+        n = fn(pid, C.byref(local), 1, remote, len(pages), 0)
+        if n < 0:
+            err = C.get_errno()
             raise OSError(err, os.strerror(err))
-        return True
+        if n > len(pages):
+            raise OSError('invalid read count')
+        return n
     finally:
-        buf.value = 0
+        C.memset(C.addressof(buf), 0, len(pages))
+
+
+def read_remote(pid, address):
+    if read_remote_batch(pid, [address]) != 1:
+        raise OSError('short memory read')
+    return True
+
+
+def batches(items, size, limit):
+    from itertools import islice
+    it = iter(islice(items, limit))
+    while True:
+        group = list(islice(it, size))
+        if not group:
+            return
+        yield group
 
 
 def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_identity=None, backend="pread"):
@@ -94,31 +114,40 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
         mem = open(f'/proc/{pid}/mem','rb',buffering=0) if apply and backend == "pread" else None
         try:
             verify(pid, expected)
-            for addr in addresses(pm.fileno(), mappings, 262144):
-                if result['selected_pages'] >= limit_mib*1024**2//PAGE:
-                    break
-                result['selected_pages'] += 1
+            size = 32 if backend == 'process-vm-readv' and apply else 1
+            result['batch_pages'] = size
+            result['read_calls'] = 0
+            for group in batches(addresses(pm.fileno(), mappings, 262144), size, limit_mib*1024**2//PAGE):
+                result['selected_pages'] += len(group)
                 if not apply:
                     continue
                 verify(pid, expected)
                 m=memory()
-                if m['available_kib'] <= m['total_kib']*(reserve+5)/100 or any(not math.isfinite(value) or value>=threshold for value,threshold in [(psi('memory','full'),5),(psi('io','full'),5),(psi('cpu','some'),50)]):
+                if m['available_kib'] - len(group)*PAGE/1024 <= m['total_kib']*(reserve+5)/100 or any(not math.isfinite(value) or value>=threshold for value,threshold in [(psi('memory','full'),5),(psi('io','full'),5),(psi('cpu','some'),50)]):
                     result['stop']='pressure or reserve'; break
-                if not state(pm.fileno(),addr)&SWAPPED:
+                group = [addr for addr in group if state(pm.fileno(),addr)&SWAPPED]
+                if not group:
                     continue
                 try:
-                    if backend == "process-vm-readv":
-                        read_remote(pid, addr)
-                    elif len(os.pread(mem.fileno(),1,addr)) != 1:
-                        raise OSError('short memory read')
-                    result['read_pages']+=1
-                    entry=state(pm.fileno(),addr)
-                    if entry&PRESENT and not entry&SWAPPED:
-                        result['present_after']+=1
+                    verify(pid, expected)
+                    result['read_calls'] += 1
+                    if backend == 'process-vm-readv':
+                        n = read_remote_batch(pid, group)
+                    else:
+                        n = len(os.pread(mem.fileno(),1,group[0]))
+                    result['read_pages'] += n
+                    verify(pid, expected)
+                    for addr in group[:n]:
+                        entry=state(pm.fileno(),addr)
+                        if entry&PRESENT and not entry&SWAPPED:
+                            result['present_after']+=1
+                    if n != len(group):
+                        result['errors']+=1
+                        result['stop']='partial read'; break
                 except OSError:
                     result['errors']+=1
                     result['stop']='read error'; break
-                time.sleep(PAGE/(rate_mib*1024**2))
+                time.sleep(len(group)*PAGE/(rate_mib*1024**2))
         finally:
             if mem: mem.close()
     verify(pid, expected)

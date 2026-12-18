@@ -25,6 +25,9 @@ def candidates():
 
 def main():
     import sys
+    if len(sys.argv)>1 and sys.argv[1]=="recover-loop":
+        from .continuous import main as loop_main
+        return loop_main(sys.argv[2:])
     if len(sys.argv)>1 and sys.argv[1]=="tui":
         from .tui import main as tui_main
         return tui_main(sys.argv[2:])
