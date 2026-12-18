@@ -1,4 +1,18 @@
 # fixswap 0.1.0
+
+## AI Cost Tracking
+
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.16-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.11-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-1.0h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+
+- 🤖 **LLM usage:** $0.1136 (1 commits)
+- 👤 **Human dev:** ~$100 (1.0h @ $100/h, 30min dedup)
+
+Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
+
+---
+
+
 Linux only. Install: `python3 -m pip install .` (prefer a virtual environment).
 
 `fixswap status`, `fixswap top`, `fixswap optimize` and `fixswap daemon` are read-only by default. `sudo /absolute/path/to/fixswap daemon --apply --reserve 20` changes global vm.swappiness to 1 above 25% MemAvailable and 60 below 20%, with hysteresis. Ctrl-C restores the starting value. SIGTERM or crashes may leave the last setting active. Record the original value using status; restore explicitly with `sudo /absolute/path/to/fixswap restore --original VALUE --apply`.
@@ -95,3 +109,8 @@ Native codec probe: see docs/native-codecs.md.
 See [docs/kernel-matrix.md](docs/kernel-matrix.md).
 
 Web Autotune: see docs/serve.md.
+
+
+## License
+
+Licensed under Apache-2.0.

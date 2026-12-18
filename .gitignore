@@ -11,3 +11,6 @@ dist/
 .coverage
 .fixswap-uribus/
 events.jsonl
+
+# Environment variables
+.env

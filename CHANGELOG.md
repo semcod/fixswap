@@ -1,4 +1,17 @@
 # 0.5.0
+
+## [Unreleased]
+
+## [0.9.16] - 2026-12-18
+
+### Docs
+- Update README.md
+
+### Other
+- Update .env.example
+- Update .gitignore
+- Update uv.lock
+
 Local policy contract, typed events, report projection and adoption inventory.
 
 0.6.0: reactive auto, anomaly catalogue, conservative protection and rollback.
