@@ -9,7 +9,7 @@ dist/
 .mypy_cache/
 .ruff_cache/
 .coverage
-.fixswap-uribus/
+.fixswap-*/
 events.jsonl
 
 # Environment variables
