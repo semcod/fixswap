@@ -1,17 +1,17 @@
-.............................................................................................................................................................usage: python3 -m unittest [-h]
-                           (--identities IDENTITIES | --identities-file IDENTITIES_FILE | --pid PIDS | --discover)
-                           [--total-mib TOTAL_MIB] [--reserve RESERVE]
-                           [--batch-mib BATCH_MIB] [--rate-mib RATE_MIB]
-                           [--max-rate-mib MAX_RATE_MIB]
-                           [--backend {pread,process-vm-readv,auto}]
-                           [--until-reserve] [--apply] [--no-ui]
-                           [--state STATE]
-                           [--benchmark-report BENCHMARK_REPORT]
-                           [--auto-resume]
-                           [--max-wait-seconds MAX_WAIT_SECONDS]
-python3 -m unittest: error: --discover cannot be combined with --apply; select explicit --pid values
-..........................................s......
+....................................................................................................................................................s......usage: python -m unittest [-h] (--identities IDENTITIES |
+                          --identities-file IDENTITIES_FILE | --pid PIDS |
+                          --discover) [--total-mib TOTAL_MIB]
+                          [--reserve RESERVE] [--batch-mib BATCH_MIB]
+                          [--rate-mib RATE_MIB] [--max-rate-mib MAX_RATE_MIB]
+                          [--backend {pread,process-vm-readv,auto}]
+                          [--until-reserve] [--apply] [--no-ui]
+                          [--state STATE]
+                          [--benchmark-report BENCHMARK_REPORT]
+                          [--cpu-policy {strict,workstation}] [--auto-resume]
+                          [--max-wait-seconds MAX_WAIT_SECONDS]
+python -m unittest: error: --discover cannot be combined with --apply; select explicit --pid values
+..........................................s........
 ----------------------------------------------------------------------
-Ran 206 tests in 2.500s
+Ran 206 tests in 1.245s
 
-OK (skipped=1)
+OK (skipped=2)

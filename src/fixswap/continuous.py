@@ -12,7 +12,9 @@ from .recovery_rate import next_rate, pressures
 
 def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
              batch_mib=16, rate_mib=4, backend='process-vm-readv',
-             apply=False, progress=lambda x: None, adaptive_rate=False, max_rate_mib=16, auto_resume=False, max_wait_seconds=120, cancelled=lambda: False, carry_rate=False):
+             apply=False, progress=lambda x: None, adaptive_rate=False, max_rate_mib=16, auto_resume=False, max_wait_seconds=120, cancelled=lambda: False, carry_rate=False, cpu_policy="strict"):
+    if cpu_policy not in ("strict", "workstation"):
+        raise ValueError("invalid CPU policy")
     if not all(type(v) is int for v in (pid,reserve,total_mib,batch_mib,rate_mib)) or not (pid>1 and 20<=reserve<=80 and 1<=total_mib<=32768 and 1<=batch_mib<=64 and 1<=rate_mib<=16):
         raise ValueError('invalid campaign parameters')
     if backend not in ('pread','process-vm-readv') or (apply and not expected_identity):
@@ -53,7 +55,7 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
         if adaptive_rate and apply:
             values=pressures()
             valid=len(values)==3 and all(math.isfinite(v) and v>=0 for v in values)
-            proposed=next_rate(current_rate,max_rate_mib,100*last['available_kib']/last['total_kib'],reserve,values)
+            proposed=next_rate(current_rate,max_rate_mib,100*last['available_kib']/last['total_kib'],reserve,values,cpu_policy)
             if proposed == 0:
                 if auto_resume and valid and wait_safe():
                     current_rate=1; continue
@@ -61,6 +63,7 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
             current_rate=min(current_rate,proposed) if rounds == 0 and not carry_rate else proposed
         size=min(batch_mib,total_mib-attempted)
         args=dict(pid=pid,expected_identity=expected_identity,reserve=reserve,limit_mib=size,rate_mib=current_rate,backend=backend)
+        if cpu_policy != 'strict': args['cpu_policy']=cpu_policy
         if cancelled(): stop='cancelled'; break
         response=call('pages/recover',args)
         if not isinstance(response,dict):

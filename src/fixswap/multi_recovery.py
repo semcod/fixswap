@@ -15,7 +15,9 @@ from .activity import ActivityRanker
 def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
           rate_mib=4, max_rate_mib=16, backend='process-vm-readv',
           apply=False, progress=lambda x: None, identify=verify, run=campaign,
-          until_reserve=False, observe=memory, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120):
+          until_reserve=False, observe=memory, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120, cpu_policy="strict"):
+    if cpu_policy not in ("strict", "workstation") or (cpu_policy != "strict" and not until_reserve):
+        raise ValueError("workstation policy requires until-reserve")
     if type(max_wait_seconds) is not int or not 1<=max_wait_seconds<=3600:
         raise ValueError("invalid wait budget")
     if auto_resume and not until_reserve:
@@ -33,7 +35,7 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
         identify(item['pid'],item)
         allowed[item['pid']]=item
     if until_reserve:
-        return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe, cancelled=cancelled, auto_resume=auto_resume, max_wait_seconds=max_wait_seconds)
+        return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe, cancelled=cancelled, auto_resume=auto_resume, max_wait_seconds=max_wait_seconds,cpu_policy=cpu_policy)
     rows=call('process/rank',dict(limit=100,min_swap_mib=1))
     if isinstance(rows,dict): rows=rows['result']
     selected=sorted((r for r in rows if r['pid'] in allowed and r['identity']==allowed[r['pid']]),key=lambda r:(-r['swap_kib'],r['pid']))
@@ -58,7 +60,7 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
 
 
 def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
-            max_rate_mib, backend, apply, progress, identify, run, observe, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120):
+            max_rate_mib, backend, apply, progress, identify, run, observe, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120, cpu_policy="strict"):
     """Refresh ranking between bounded batches; never expand authorization."""
     attempted=observed=0; results=[]; excluded=set(); eligible=set()
     stop='budget reached'; current=rate_mib; activity=ActivityRanker()
@@ -72,7 +74,7 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
             m=observe(); v=pressures()
             if len(v)!=3 or any(not math.isfinite(x) or x<0 for x in v): return False
             if m['total_kib']<=0 or not 0<=m['available_kib']<=m['total_kib']: return False
-            safe=m['available_kib']>m['total_kib']*(reserve+7)/100 and v[0]<1 and v[1]<1 and v[2]<40
+            safe=m['available_kib']>m['total_kib']*(reserve+7)/100 and v[0]<1 and v[1]<1 and v[2]<(70 if cpu_policy == "workstation" else 40)
             stable=stable+1 if safe else 0
             progress(dict(phase='WAIT',pid=pid,session_attempted_mib=attempted,session_observed_bytes=observed,waited_seconds=waited))
             if stable>=3: return True
@@ -98,7 +100,7 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
         def report(r):
             progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
         try:
-            r=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=size,rate_mib=current,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled, "carry_rate": bool(results)} if run is campaign else {}))
+            r=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=size,rate_mib=current,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled, "carry_rate": bool(results), "cpu_policy": cpu_policy} if run is campaign else {}))
         except (OSError,ValueError,RuntimeError,KeyError) as error:
             results.append(dict(pid=pid,attempted_mib=0,observed_bytes=0,stop='candidate error',error=type(error).__name__))
             excluded.add(pid)
@@ -143,6 +145,7 @@ def main(argv):
     p.add_argument('--backend',choices=['pread','process-vm-readv','auto'],default='process-vm-readv')
     p.add_argument('--until-reserve',action='store_true'); p.add_argument('--apply',action='store_true'); p.add_argument('--no-ui',action='store_true'); p.add_argument('--state',default='.fixswap-uribus')
     p.add_argument("--benchmark-report")
+    p.add_argument("--cpu-policy",choices=["strict","workstation"],default="strict")
     p.add_argument("--auto-resume",action="store_true")
     p.add_argument("--max-wait-seconds",type=int,default=120)
     a=vars(p.parse_args(argv)); path=a.pop('state');

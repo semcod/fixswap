@@ -2,48 +2,23 @@
 
 ## [Unreleased]
 
-## [0.9.58] - 2026-12-18
+## [0.9.59] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
+- Update docs/workstation-policy.md
 
 ### Test
-- Update tests/test_discovery_errors.py
+- Update tests/test_workstation_policy.py
 
 ### Other
 - Update VERSION
-- Update reports/recovery-0957.json
+- Update reports/recovery-0958-priority5.json
+- Update reports/recovery-0958.json
 - Update reports/tests-0.9.58.txt
+- Update reports/tests-0.9.59.txt
 - Update uv.lock
-
-## [0.9.57] - 2026-12-18
-
-### Docs
-- Update CHANGELOG.md
-- Update README.md
-- Update docs/large-benchmark.md
-- Update docs/uncrash-transport.md
-
-### Test
-- Update tests/test_large_benchmark.py
-- Update tests/test_multi_recovery.py
-- Update tests/test_multi_resume.py
-- Update tests/test_recovery_rate.py
-- Update tests/test_uncrash_transport.py
-
-### Other
-- Update .gitignore
-- Update VERSION
-- Update lab/large_benchmark.py
-- Update lab/page_benchmark.py
-- Update reports/recovery-0956.json
-- Update reports/recovery-0957.json
-- Update reports/tests-0.9.53.txt
-- Update reports/tests-0.9.54.txt
-- Update reports/tests-0.9.55.txt
-- Update reports/tests-0.9.56.txt
-- ... and 2 more files
 
 Local policy contract, typed events, report projection and adoption inventory.
 
@@ -251,4 +226,7 @@ Interactive recover wizard with explicit selection and APPLY confirmation.
 - Optional bounded multi-process recovery resume after pressure stops; three stable samples, unchanged hard limits, shared wait budget.
 
 ## 0.9.58
-- Recovery discovery skips inaccessible candidates and campaign rejects malformed URI error responses.
+Opt-in workstation CPU policy for dynamic multi recovery; strict remains default.
+
+## 0.9.59
+- Preserve workstation CPU policy with rule-based rate control and restore fail-closed discovery error handling.

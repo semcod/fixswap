@@ -1,0 +1,96 @@
+{
+  "apply": true,
+  "attempted_mib": 64,
+  "observed_bytes": 67108864,
+  "stop": "budget reached",
+  "results": [
+    {
+      "pid": 30513,
+      "attempted_mib": 16,
+      "observed_bytes": 16777216,
+      "stop": "budget reached",
+      "profile": {
+        "samples": 1,
+        "measured_seconds": 18.476602987968363,
+        "seconds": {
+          "safety": 1.6797566029708833,
+          "recheck": 0.08650495891924948,
+          "read": 2.741035060607828,
+          "verify": 0.6088378907879815,
+          "throttle": 12.488099511829205,
+          "other": 0.8723689628532156
+        },
+        "dominant": "throttle"
+      },
+      "rate_mib": 1,
+      "stop_detail": null
+    },
+    {
+      "pid": 30513,
+      "attempted_mib": 16,
+      "observed_bytes": 16777216,
+      "stop": "budget reached",
+      "profile": {
+        "samples": 1,
+        "measured_seconds": 26.629020104999654,
+        "seconds": {
+          "safety": 4.4247306192992255,
+          "recheck": 0.21917089784983546,
+          "read": 8.480478526209481,
+          "verify": 1.151165722985752,
+          "throttle": 11.286998046911322,
+          "other": 1.0664762917440385
+        },
+        "dominant": "throttle"
+      },
+      "rate_mib": 1,
+      "stop_detail": null
+    },
+    {
+      "pid": 2526565,
+      "attempted_mib": 16,
+      "observed_bytes": 16777216,
+      "stop": "budget reached",
+      "profile": {
+        "samples": 1,
+        "measured_seconds": 31.811329624033533,
+        "seconds": {
+          "safety": 4.208914053044282,
+          "recheck": 0.20808276382740587,
+          "read": 13.506649869610555,
+          "verify": 1.4370716826524585,
+          "throttle": 10.221625469159335,
+          "other": 2.2289857857394964
+        },
+        "dominant": "read"
+      },
+      "rate_mib": 1,
+      "stop_detail": null
+    },
+    {
+      "pid": 2526565,
+      "attempted_mib": 16,
+      "observed_bytes": 16777216,
+      "stop": "budget reached",
+      "profile": {
+        "samples": 1,
+        "measured_seconds": 25.31684550596401,
+        "seconds": {
+          "safety": 2.8373953663976863,
+          "recheck": 0.17836934025399387,
+          "read": 7.535869524930604,
+          "verify": 1.3547230088151991,
+          "throttle": 11.853387151495554,
+          "other": 1.5571011140709743
+        },
+        "dominant": "throttle"
+      },
+      "rate_mib": 1,
+      "stop_detail": null
+    }
+  ],
+  "eligible": 92,
+  "until_reserve": true,
+  "waited_seconds": 0.0,
+  "pauses": 0
+}
