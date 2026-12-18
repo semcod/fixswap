@@ -46,6 +46,9 @@ def main():
     if len(sys.argv)>1 and sys.argv[1]=="deploy":
         from .deployment import main as deploy_main
         return deploy_main(sys.argv[2:])
+    if len(sys.argv)>1 and sys.argv[1]=="managed-service":
+        from .managed_service import main as managed_main
+        return managed_main(sys.argv[2:])
     if len(sys.argv)>1 and sys.argv[1]=="service":
         from .worker import main as worker_main
         return worker_main(sys.argv[2:])

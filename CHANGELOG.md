@@ -2,47 +2,32 @@
 
 ## [Unreleased]
 
-## [0.9.77] - 2026-12-18
-
-### Docs
-- Update CHANGELOG.md
-- Update README.md
-
-### Other
-- Update VERSION
-- Update reports/autonomous-dry-0976-patched.jsonl
-- Update reports/calibration-0976.json
-- Update uv.lock
-
-## [0.9.76] - 2026-12-18
+## [0.9.82] - 2026-12-19
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
 
 ### Test
-- Update tests/test_activity_history.py
-- Update tests/test_autonomous.py
-- Update tests/test_calibration.py
-- Update tests/test_dashboard.py
-- Update tests/test_lifecycle_envelope.py
-- Update tests/test_monitor_benchmark.py
-- Update tests/test_oom_watch.py
-- Update tests/test_telemetry.py
-- Update tests/test_telemetry_service.py
+- Update tests/test_adaptive_recovery.py
+- Update tests/test_budget.py
+- Update tests/test_decision_trace.py
+- Update tests/test_hostguard_adapter.py
+- Update tests/test_managed_service.py
+- Update tests/test_storage.py
 
 ### Other
-- Update .gitignore
-- Update Makefile
 - Update VERSION
-- Update compose.yaml
-- Update lab/monitor_benchmark.py
-- Update reports/autonomous-dry-0974.jsonl
-- Update reports/autonomous-dry-0976.jsonl
-- Update reports/autonomous-dry-retry.jsonl
-- Update reports/monitor-benchmark-local.json
-- Update reports/tests-0.9.67.txt
-- ... and 10 more files
+- Update reports/autonomous-adaptive-0978.jsonl
+- Update reports/autonomous-dry-0978.jsonl
+- Update reports/autonomous-storage-0981.jsonl
+- Update reports/nvme-diagnostics.txt
+- Update reports/recovery-active-256.jsonl
+- Update reports/storage-diagnostics.txt
+- Update reports/storage-topology-0981.json
+- Update reports/tests-0.9.76.txt
+- Update reports/tests-0.9.77.txt
+- ... and 6 more files
 
 Local policy contract, typed events, report projection and adoption inventory.
 
@@ -310,4 +295,19 @@ Cross-cycle cgroup OOM guard for autonomous campaigns; advisory only.
 Fix URI Bus envelope handling in autonomous calibration and kernel-aware recovery. Skip unavailable or changed authorized identities before batches; never authorize replacements. In-flight failures remain fail-closed.
 
 ## 0.9.77
-- Fix autonomous CLI output call and preserve fail-closed recovery discovery error handling.
+- Fix CLI summary serialization; add calibration pressure attribution and cycle diagnostics.
+
+## 0.9.78
+Optional bounded feedback controller and post-batch calibration.
+
+## 0.9.79
+- Opt-in user systemd diagnostic units and management CLI; no automatic restart or apply.
+
+## 0.9.80
+Optional durable SQLite campaign budget. Reservations are charged before recovery and never refunded.
+
+## 0.9.81
+- Read-only storage topology, capacity and diskstats telemetry; optional autonomous diagnostics.
+
+## 0.9.82
+- Optional advisory Hostguard snapshot exchange and local fallback.

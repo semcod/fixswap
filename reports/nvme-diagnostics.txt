@@ -1,0 +1,64 @@
+=== NVME MODEL ===
+NAME    MODEL                 SIZE ROTA
+loop0                       455.2M    0
+loop1                           4K    0
+loop3                          40M    0
+loop4                       606.3M    0
+loop5                       604.7M    0
+loop6                       355.4M    0
+loop7                         1.5G    0
+loop9                       190.7M    0
+loop10                      326.9M    0
+loop11                      105.2M    0
+loop12                       55.5M    0
+loop13                       63.8M    0
+loop14                         74M    0
+loop15                       66.8M    0
+loop17                       60.7M    0
+loop18                       50.7M    0
+loop19                       14.4M    0
+loop20                          2M    0
+loop21                      297.8M    0
+loop24                       12.8M    0
+loop25                        616M    0
+loop26                       77.1M    0
+loop28                      531.5M    0
+loop29                      473.1M    0
+loop30                       91.7M    0
+loop31                        1.6G    0
+loop32                       13.4M    0
+loop33                        1.1G    0
+loop34                        402M    0
+loop35                        4.2M    0
+loop36                      205.2M    0
+loop37                         52M    0
+loop38                         67M    0
+loop39                      129.7M    0
+loop40                       14.5M    0
+loop42                      503.6M    0
+loop44                      136.1M    0
+loop45                       11.9M    0
+loop46                       32.5M    0
+loop47                        468K    0
+loop48                      128.5M    0
+loop50                      264.8M    0
+loop51                      139.2M    0
+sda     SD/MMC CRW              0B    0
+nvme0n1 Lexar SSD NM790 2TB   1.9T    0
+=== NVME SMART ===
+=== DISK SPACE ===
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv  1.9T  1.8T   41G  98% /
+=== DIRTY PAGES ===
+MemAvailable:   36532068 kB
+SwapCached:       105272 kB
+Dirty:             70252 kB
+Writeback:           100 kB
+WritebackTmp:          0 kB
+=== IO SETTINGS ===
+vm.dirty_ratio = 0
+vm.dirty_background_ratio = 0
+vm.dirty_bytes = 1073741824
+vm.dirty_background_bytes = 268435456
+=== DELAY ACCOUNTING ===
+kernel.task_delayacct = 0

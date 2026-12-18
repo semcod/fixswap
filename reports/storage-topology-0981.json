@@ -1,0 +1,77 @@
+{
+  "schema": "uritime.uribus/v1",
+  "ok": true,
+  "status": "succeeded",
+  "uri": "proc://fixswap/storage/topology",
+  "tenant": "default",
+  "actor": "local:uid:0",
+  "command_id": "35b806ee5ba04ce08832b813f8a974a7",
+  "plan_event_id": "uribus-plan-35b806ee5ba04ce0",
+  "log_event_id": "uribus-log-35b806ee5ba04ce0",
+  "node": "local",
+  "subject": "urt.default.log.storage.topology",
+  "replayed": false,
+  "result": {
+    "schema": "fixswap.storage.topology/v1",
+    "swap": [
+      {
+        "path": "/swapfile",
+        "kind": "file",
+        "size_kib": 33554428,
+        "used_kib": 31702140,
+        "priority": -3,
+        "devices": [
+          "nvme0n1"
+        ],
+        "capacity": {
+          "path": "/swapfile",
+          "total_bytes": 2011876704256,
+          "available_bytes": 43007504384,
+          "available_pct": 2.1376809171765,
+          "state": "congested"
+        }
+      },
+      {
+        "path": "/swap.img",
+        "kind": "file",
+        "size_kib": 8388604,
+        "used_kib": 8309428,
+        "priority": -2,
+        "devices": [
+          "nvme0n1"
+        ],
+        "capacity": {
+          "path": "/swap.img",
+          "total_bytes": 2011876704256,
+          "available_bytes": 43007504384,
+          "available_pct": 2.1376809171765,
+          "state": "congested"
+        }
+      },
+      {
+        "path": "/swapfile2",
+        "kind": "file",
+        "size_kib": 16777212,
+        "used_kib": 8787188,
+        "priority": -4,
+        "devices": [
+          "nvme0n1"
+        ],
+        "capacity": {
+          "path": "/swapfile2",
+          "total_bytes": 2011876704256,
+          "available_bytes": 43007504384,
+          "available_pct": 2.1376809171765,
+          "state": "congested"
+        }
+      }
+    ],
+    "root": {
+      "path": "/",
+      "total_bytes": 2011876704256,
+      "available_bytes": 43007504384,
+      "available_pct": 2.1376809171765,
+      "state": "congested"
+    }
+  }
+}

@@ -3,7 +3,7 @@ requires = ['setuptools>=61']
 build-backend = 'setuptools.build_meta'
 [project]
 name = 'fixswap'
-version = '0.9.77'
+version = '0.9.82'
 requires-python = '>=3.11'
 description = 'Linux adaptive swap preference controller'
 dependencies = ["uribus==0.1.0", "uritime-urtlog>=0.4.3"]

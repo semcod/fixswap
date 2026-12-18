@@ -4,7 +4,7 @@ requires-python = ">=3.11"
 
 [[package]]
 name = "fixswap"
-version = "0.9.77"
+version = "0.9.82"
 source = { editable = "." }
 dependencies = [
     { name = "uribus" },

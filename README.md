@@ -2,15 +2,16 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.77-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.32-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-4.6h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.82-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.32-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-4.7h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.3187 (20 commits)
-- 👤 **Human dev:** ~$457 (4.6h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.3205 (21 commits)
+- 👤 **Human dev:** ~$466 (4.7h @ $100/h, 30min dedup)
 
-Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
+Generated on 2026-12-19 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
 ---
+
 
 Linux only. Install: `python3 -m pip install .` (prefer a virtual environment).
 
@@ -309,6 +310,38 @@ Autonomous campaigns track user.slice and system.slice memory.events across cali
 
 ### 0.9.76 lifecycle fix
 Autonomous dry-run accepts URI Bus envelopes and reports active and skipped identities each cycle. Missing processes do not require editing the original authorization file. In-flight recovery errors still stop the campaign.
+
+### Autonomous diagnostics (0.9.77)
+Each cycle includes calibration, decision_trace, version and newly_skipped; final summary includes mode counts and CPU time. Thresholds unchanged.
+
+### 0.9.78 experimental adaptive recovery
+Use `fixswap autonomous --adaptive --identities-file identities.json` (dry-run by default). With explicit `--apply`, starts at 1 MiB/s and adjusts only within the fresh calibration ceiling, after successful bounded batches. Post-batch calibration is observational, not proof of causal benefit. Existing guards and budget remain mandatory.
+
+### 0.9.79: managed diagnostic services (systemd user)
+
+Run without sudo: `fixswap managed-service install --identities-file identities.json`,
+then `fixswap managed-service start`, `status`, `logs`, or `stop`.
+Use `--target telemetry` for the separate telemetry unit. Existing units are not overwritten.
+The legacy privileged `fixswap service` command is unchanged and is not the new diagnostic service.
+No automatic enable, restart, active recovery or watchdog is provided. Autonomous runs are bounded
+at 10000 cycles; a protection stop requires manual review. CPUQuota=10% of one CPU and
+MemoryMax=256M are experimental limits; user permissions may restrict diagnostics.
+
+### Persistent campaign budget
+For explicitly authorized active campaigns, use `autonomous --apply --budget-db /private/path/campaign.db` with the usual arguments. Reuse the same database and identical identity list and total budget after restart. Keep the database in a private directory. Reservations are never refunded, including after errors. Diagnostic systemd units remain unchanged.
+
+### 0.9.81 storage diagnostics
+`fixswap uri proc://fixswap/storage/topology` maps active swap to physical devices and reports filesystem capacity. `fixswap uri proc://fixswap/storage/assess --args '{"seconds":2}'` samples disk counters. Optional `autonomous --storage` adds one second of advisory telemetry per cycle. No thresholds are relaxed; no SMART commands, TRIM, cleanup or scheduler changes are performed. Unknown topology is reported, not guessed.
+
+### 0.9.82: proposed Hostguard snapshot exchange
+`autonomous --hostguard-snapshot /path/to/snapshot.json` consumes an optional
+read-only JSON snapshot with schema `fixswap.hostguard.snapshot/v1`, local
+`boot_id`, `monotonic_s` (same boot/clock namespace), and `storage` containing
+`fixswap.storage.assess/v1` with devices and warnings. Maximum age 15 seconds.
+Publish atomically using rename. Missing or invalid snapshots fall back to
+local URI Bus storage/assess. This is a proposed exchange contract, not a
+verified Hostguard native API. Data is advisory only; local recovery guards
+remain mandatory. FixOS optimization remains external and manual.
 
 
 ## License

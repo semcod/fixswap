@@ -10,19 +10,23 @@ def recommend(samples, kernel, reserve=20):
         raise ValueError('invalid calibration settings')
     def valid(v, lo, hi):
         return type(v) in (int,float) and math.isfinite(v) and lo <= v <= hi
+    trace = dict(thresholds=dict(ram_min_pct=reserve+7, memory_full_max_pct=1, io_full_max_pct=1, cpu_some_max_pct=80, swap_out_max_mib_s=4), blockers=[])
     def result(mode, reason, rate=0, batch=0):
         return dict(schema='fixswap.calibration/v1', mode=mode, reason=reason,
                     rate_mib=rate, batch_mib=batch, reserve=reserve, apply=False,
-                    authorized=False, samples=len(samples))
+                    authorized=False, samples=len(samples), decision_trace=trace)
     for s in samples:
         if any(not valid(s.get(k),0,100) for k in ('ram','mempsi','iopsi','cpupsi','swap')) or not valid(s.get('oom'),0,2**64):
             return result('protect','invalid metrics')
+    trace.update(ram_min_pct=min(s['ram'] for s in samples), memory_full_max_pct=max(s['mempsi'] for s in samples), io_full_max_pct=max(s['iopsi'] for s in samples), cpu_some_max_pct=max(s['cpupsi'] for s in samples))
     if any(b['oom'] != a['oom'] for a,b in zip(samples,samples[1:])):
         return result('protect','OOM counter changed')
     if min(s['ram'] for s in samples)<=reserve+7:
+        trace['blockers'].append('ram_min_pct')
         return result('protect','RAM headroom')
-    if max(s['mempsi'] for s in samples)>=1 or max(s['iopsi'] for s in samples)>=1 or max(s['cpupsi'] for s in samples)>=80:
-        return result('defer','pressure')
+    for key in ('memory_full_max_pct','io_full_max_pct','cpu_some_max_pct'):
+        if trace[key]>=trace['thresholds'][key]: trace['blockers'].append(key)
+    if trace['blockers']: return result('defer','pressure')
     if samples[-1]['swap']==0: return result('observe','no swap used')
     if kernel.get('mode') not in ('observe','defer','recover') or not valid(kernel.get('swap_out_mib_s'),0,1e9):
         return result('protect','invalid kernel metrics')
