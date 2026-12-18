@@ -2,11 +2,11 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.26-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.13-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-1.1h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.30-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.15-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-1.5h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.1344 (5 commits)
-- 👤 **Human dev:** ~$106 (1.1h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.1497 (6 commits)
+- 👤 **Human dev:** ~$150 (1.5h @ $100/h, 30min dedup)
 
 Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
@@ -131,6 +131,16 @@ Experimental active recovery: see [docs/page-recovery.md](docs/page-recovery.md)
 
 ### Terminal dashboard (0.9.26)
 `fixswap pages --pid PID` displays measured RAM and swap on interactive stderr, with JSON on stdout. `--no-ui` disables it. For continuous monitoring use `fixswap auto --adaptive --event-driven > events.jsonl`; stdout is redirected to prevent interleaved JSON from corrupting the dashboard. The displayed swap delta is system-wide, not attributable to fixswap. No active recovery backend changes in this release.
+
+Experimental backend: `fixswap pages --pid PID --backend process-vm-readv` (dry run). See [limitations](docs/remote-read.md).
+
+Guest benchmark: see [docs/page-benchmark.md](docs/page-benchmark.md).
+
+### Comparative guest benchmark (0.9.29)
+Inside a disposable VM with active swap: `sudo env PYTHONPATH=src python3 lab/compare_pages.py --confirm-disposable-vm > reports/page-comparison.json`. Three fresh trials per backend, alternating order. Recommendation only, never automatic activation. CPU includes child workload; PSI is guest-wide. Net VmSwap throughput includes setup and verification. No confirmed result means exit 2.
+
+### Terminal dashboard
+Run `fixswap tui --reserve 20` in a TTY. R plans only, B changes backend, +/- changes planned rate, P pauses, Q quits. Requires URI Bus. Global swap delta is not proof of recovery.
 
 
 ## License

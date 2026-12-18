@@ -1,5 +1,6 @@
 """Experimental bounded page fault recovery; never logs memory contents."""
 import os
+import ctypes as C
 import struct
 import time
 import math
@@ -45,7 +46,35 @@ def vm_swap(pid):
     return None
 
 
-def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_identity=None):
+class IOVec(C.Structure):
+    _fields_ = [('base', C.c_void_p), ('length', C.c_size_t)]
+
+
+def read_remote(pid, address):
+    """Fault one byte without retaining or returning target contents."""
+    libc = C.CDLL(None, use_errno=True)
+    fn = getattr(libc, 'process_vm_readv', None)
+    if fn is None:
+        raise OSError('process_vm_readv unavailable')
+    fn.argtypes = [C.c_int, C.POINTER(IOVec), C.c_ulong,
+                   C.POINTER(IOVec), C.c_ulong, C.c_ulong]
+    fn.restype = C.c_ssize_t
+    buf = C.c_ubyte()
+    local = IOVec(C.addressof(buf), 1)
+    remote = IOVec(address, 1)
+    try:
+        n = fn(pid, C.byref(local), 1, C.byref(remote), 1, 0)
+        if n != 1:
+            err = C.get_errno() if n < 0 else 5
+            raise OSError(err, os.strerror(err))
+        return True
+    finally:
+        buf.value = 0
+
+
+def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_identity=None, backend="pread"):
+    if backend not in ("pread", "process-vm-readv"):
+        raise ValueError("unsupported backend")
     if not all(type(v) is int for v in (reserve,limit_mib,rate_mib)):
         raise ValueError("integer parameters required")
     if type(pid) is not int or pid<=1 or pid==os.getpid() or not 20<=reserve<=80 or not 1<=limit_mib<=64 or not 1<=rate_mib<=16:
@@ -56,12 +85,13 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
     verify(pid, expected)
     from .reclaim import ranges
     from .auto import psi
-    result = dict(pid=pid, apply=apply, selected_pages=0, read_pages=0, present_after=0, errors=0, before=memory(), vm_swap_before_kib=vm_swap(pid))
+    started=time.monotonic()
+    result = dict(backend=backend, pid=pid, apply=apply, selected_pages=0, read_pages=0, present_after=0, errors=0, before=memory(), vm_swap_before_kib=vm_swap(pid))
     # Open proc files once: descriptors refer to the original process, not a reused PID.
     with open(f'/proc/{pid}/pagemap','rb',buffering=0) as pm:
         verify(pid, expected)
         mappings=list(ranges(pid))
-        mem = open(f'/proc/{pid}/mem','rb',buffering=0) if apply else None
+        mem = open(f'/proc/{pid}/mem','rb',buffering=0) if apply and backend == "pread" else None
         try:
             verify(pid, expected)
             for addr in addresses(pm.fileno(), mappings, 262144):
@@ -77,7 +107,9 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
                 if not state(pm.fileno(),addr)&SWAPPED:
                     continue
                 try:
-                    if len(os.pread(mem.fileno(),1,addr)) != 1:
+                    if backend == "process-vm-readv":
+                        read_remote(pid, addr)
+                    elif len(os.pread(mem.fileno(),1,addr)) != 1:
                         raise OSError('short memory read')
                     result['read_pages']+=1
                     entry=state(pm.fileno(),addr)
@@ -93,6 +125,8 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
     result['vm_swap_after_kib']=vm_swap(pid)
     result['after']=memory()
     result['observed_present_bytes']=result['present_after']*PAGE
+    result['elapsed_seconds']=max(time.monotonic()-started, 1e-9)
+    result['observed_mib_per_second']=result['observed_present_bytes']/1024**2/result['elapsed_seconds']
     result.setdefault('stop','scan complete' if apply else 'dry-run')
     return result
 
@@ -101,6 +135,7 @@ def main(argv):
     import argparse, json
     from .bus import Session
     p=argparse.ArgumentParser(description='Experimental page recovery via URI Bus')
+    p.add_argument('--backend',choices=['pread','process-vm-readv'],default='pread')
     p.add_argument('--pid',type=int,required=True)
     p.add_argument('--reserve',type=int,default=20)
     p.add_argument('--limit-mib',type=int,default=16)
@@ -117,7 +152,7 @@ def main(argv):
             result=ui.watch(lambda: session.call('pages/recover',a),apply)
             payload=result.get('result',result)
             if 'after' in payload:
-                ui.draw(payload['after'], 'FINISHED' if apply else 'DRY RUN COMPLETE', f"Read {payload['read_pages']} pages | observed resident {payload['present_after']} | {payload['stop']}")
+                ui.draw(payload['after'], 'FINISHED' if apply else 'DRY RUN COMPLETE', f"{payload['backend']} | resident {payload['present_after']} pages | {payload['observed_mib_per_second']:.2f} MiB/s | {payload['stop']}")
             print(json.dumps(result,indent=2))
     except (OSError,ValueError,RuntimeError,ImportError) as e:
         p.exit(1,f'page recovery stopped: {e}\n')

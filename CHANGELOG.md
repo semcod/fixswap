@@ -2,32 +2,28 @@
 
 ## [Unreleased]
 
-## [0.9.26] - 2026-12-18
+## [0.9.30] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
-- Update docs/README.md
-- Update docs/anomalies.md
-- Update docs/page-recovery.md
-- Update docs/pressure-events.md
-- Update docs/resource-budget.md
-- Update docs/terminal.md
-- Update logs/README.md
-- Update reports/README.md
+- Update docs/page-benchmark.md
+- Update docs/remote-read.md
 
 ### Test
-- Update tests/test_budget.py
-- Update tests/test_page_recovery.py
-- Update tests/test_pressure_wait.py
-- Update tests/test_terminal.py
+- Update tests/test_compare_pages.py
+- Update tests/test_page_benchmark.py
+- Update tests/test_remote_read.py
+- Update tests/test_tui.py
 
 ### Other
 - Update VERSION
-- Update reports/tests-0.9.23.txt
-- Update reports/tests-0.9.24.txt
-- Update reports/tests-0.9.25.txt
-- Update reports/tests-0.9.26.txt
+- Update lab/compare_pages.py
+- Update lab/page_benchmark.py
+- Update reports/tests-0.9.27.txt
+- Update reports/tests-0.9.28.txt
+- Update reports/tests-0.9.29.txt
+- Update reports/tests-0.9.30.txt
 - Update uv.lock
 
 Local policy contract, typed events, report projection and adoption inventory.
@@ -134,3 +130,15 @@ Experimental pagemap/pread recovery, explicit identity, bounded scan, pidfd fall
 
 ## 0.9.26
 - Add measured terminal dashboard for pages and auto, with non-TTY fallback and tests.
+
+## 0.9.27
+- Experimental process-vm-readv backend, final observed residency rate, tests. See docs/remote-read.md.
+
+## 0.9.28
+- Bounded guest-only page recovery benchmark with MADV_PAGEOUT and integrity check.
+
+## 0.9.29
+- Repeated guest comparison with conservative recommendation, CPU and PSI measurements.
+
+## 0.9.30
+Read-only curses TUI with history and URI-routed dry-run planning.
