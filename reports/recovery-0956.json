@@ -1,0 +1,39 @@
+{
+  "apply": true,
+  "attempted_mib": 16,
+  "observed_bytes": 9306112,
+  "stop": "pressure or reserve",
+  "results": [
+    {
+      "pid": 30513,
+      "attempted_mib": 16,
+      "observed_bytes": 9306112,
+      "stop": "pressure or reserve",
+      "profile": {
+        "samples": 1,
+        "measured_seconds": 5.252410599961877,
+        "seconds": {
+          "safety": 0.47534549713600427,
+          "recheck": 0.016051449230872095,
+          "read": 0.8338567086029798,
+          "verify": 0.17235514405183494,
+          "throttle": 3.3596069561317563,
+          "other": 0.3951948448084295
+        },
+        "dominant": "throttle"
+      },
+      "rate_mib": 2,
+      "stop_detail": {
+        "available_kib": 35445184,
+        "total_kib": 64173824,
+        "reserve_pct": 25,
+        "memory_full": 0.0,
+        "io_full": 0.0,
+        "cpu_some": 51.18,
+        "batch_pages": 8
+      }
+    }
+  ],
+  "eligible": 91,
+  "until_reserve": true
+}

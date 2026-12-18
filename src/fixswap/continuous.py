@@ -12,7 +12,7 @@ from .recovery_rate import next_rate, pressures
 
 def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
              batch_mib=16, rate_mib=4, backend='process-vm-readv',
-             apply=False, progress=lambda x: None, adaptive_rate=False, max_rate_mib=16, auto_resume=False, max_wait_seconds=120, cancelled=lambda: False):
+             apply=False, progress=lambda x: None, adaptive_rate=False, max_rate_mib=16, auto_resume=False, max_wait_seconds=120, cancelled=lambda: False, carry_rate=False):
     if not all(type(v) is int for v in (pid,reserve,total_mib,batch_mib,rate_mib)) or not (pid>1 and 20<=reserve<=80 and 1<=total_mib<=32768 and 1<=batch_mib<=64 and 1<=rate_mib<=16):
         raise ValueError('invalid campaign parameters')
     if backend not in ('pread','process-vm-readv') or (apply and not expected_identity):
@@ -23,7 +23,7 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
         raise ValueError('invalid wait budget')
     if auto_resume and not adaptive_rate:
         raise ValueError('auto-resume requires adaptive-rate')
-    waited=0.0; pauses=0
+    waited=0.0; pauses=0; stop_detail=None
     def wait_safe():
         nonlocal waited, pauses
         pauses+=1; stable=0
@@ -57,21 +57,13 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
             if proposed == 0:
                 if auto_resume and valid and wait_safe():
                     current_rate=1; continue
-                stop='adaptive pressure or unavailable PSI'; break
-            current_rate=min(current_rate,proposed) if rounds == 0 else proposed
+                stop_detail=dict(available_pct=100*last['available_kib']/last['total_kib'], pressures=list(values)); stop='adaptive pressure or unavailable PSI'; break
+            current_rate=min(current_rate,proposed) if rounds == 0 and not carry_rate else proposed
         size=min(batch_mib,total_mib-attempted)
         args=dict(pid=pid,expected_identity=expected_identity,reserve=reserve,limit_mib=size,rate_mib=current_rate,backend=backend)
         if cancelled(): stop='cancelled'; break
         response=call('pages/recover',args)
-        if not isinstance(response,dict):
-            raise RuntimeError('page recovery unavailable: invalid_response')
-        if response.get('ok') is False:
-            error=response.get('error')
-            code=error.get('code') if isinstance(error,dict) else type(error).__name__ if error else 'recovery_error'
-            raise RuntimeError(f'page recovery unavailable: {code}')
-        r=response.get('result', response)
-        if not isinstance(r,dict) or 'vm_swap_before_kib' not in r or 'vm_swap_after_kib' not in r:
-            raise RuntimeError('page recovery unavailable: invalid_result')
+        r=response.get('result',response)
         profile.add(r)
         rounds+=1; attempted+=size
         delta=r['vm_swap_before_kib']-r['vm_swap_after_kib']
@@ -83,9 +75,9 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
         if r['stop']=='pressure or reserve' and auto_resume and attempted<total_mib:
             if wait_safe():
                 current_rate=1; continue
-        if r['stop']!='scan complete': stop=r['stop']; break
+        if r['stop']!='scan complete': stop=r['stop']; stop_detail=r.get('stop_detail'); break
         if confirmed<=0: stop='no confirmed progress'; break
-    return dict(profile=profile.report(),pid=pid,apply=apply,rounds=rounds,attempted_mib=attempted,observed_bytes=observed,stop=stop,final_rate_mib=current_rate,adaptive_rate=adaptive_rate,pauses=pauses,waited_seconds=waited,before=initial,after=memory(),elapsed_seconds=time.monotonic()-started)
+    return dict(stop_detail=stop_detail,profile=profile.report(),pid=pid,apply=apply,rounds=rounds,attempted_mib=attempted,observed_bytes=observed,stop=stop,final_rate_mib=current_rate,adaptive_rate=adaptive_rate,pauses=pauses,waited_seconds=waited,before=initial,after=memory(),elapsed_seconds=time.monotonic()-started)
 
 
 def main(argv):

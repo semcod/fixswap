@@ -2,11 +2,11 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.53-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.21-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-2.6h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.57-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.22-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-2.8h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.2093 (13 commits)
-- 👤 **Human dev:** ~$264 (2.6h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.2238 (14 commits)
+- 👤 **Human dev:** ~$280 (2.8h @ $100/h, 30min dedup)
 
 Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
@@ -218,6 +218,13 @@ See [adaptive batch documentation](docs/adaptive-batch.md). Existing recovery co
 Press X to stop scheduling new batches. Q requests cancellation and waits for the current batch. A single Apply operation is not interrupted.
 
 Recovery timing reports: see [live profiler](docs/live-profiler.md).
+
+Large memory benchmark: see [docs/large-benchmark.md](docs/large-benchmark.md).
+
+See [local Uncrash transport](docs/uncrash-transport.md) for the optional advisory exchange.
+
+### Multi-process pressure resume
+With `recover-multi --until-reserve --auto-resume --max-wait-seconds 120`, pressure stops can pause and resume at 1 MiB/s after three samples with CPU PSI below 40%, memory and I/O full PSI below 1%, and available RAM above reserve + 7 percentage points. Wait budget is shared across the campaign. Hard safety limits remain unchanged. A persistently busy machine may never resume. Attempted batches count against the original budget even if interrupted.
 
 
 ## License

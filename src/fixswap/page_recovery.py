@@ -170,6 +170,8 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
                 m=memory()
                 pressures = (psi('memory','full'), psi('io','full'), psi('cpu','some'))
                 if m['available_kib'] - len(group)*PAGE/1024 <= m['total_kib']*(reserve+5)/100 or any(not math.isfinite(value) or value<0 or value>=threshold for value,threshold in zip(pressures,(5,5,50))):
+                    result['stop_detail'] = dict(available_kib=m['available_kib'], total_kib=m['total_kib'], reserve_pct=reserve+5, memory_full=pressures[0], io_full=pressures[1], cpu_some=pressures[2], batch_pages=len(group))
+                    timing['safety'] += time.monotonic()-t
                     result['stop']='pressure or reserve'; break
                 timing['safety'] += time.monotonic()-t
                 t=time.monotonic()

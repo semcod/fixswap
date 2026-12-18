@@ -2,34 +2,33 @@
 
 ## [Unreleased]
 
-## [0.9.53] - 2026-12-18
+## [0.9.57] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
-- Update docs/README.md
-- Update docs/adaptive-batch.md
-- Update docs/cancellation.md
-- Update docs/live-profiler.md
-- Update docs/snapshot-receipt.md
+- Update docs/large-benchmark.md
+- Update docs/uncrash-transport.md
 
 ### Test
-- Update tests/test_adaptive_batch.py
-- Update tests/test_cancellation.py
-- Update tests/test_page_batch.py
-- Update tests/test_profiler.py
-- Update tests/test_snapshot_receipt.py
-- Update tests/test_snapshot_request.py
+- Update tests/test_large_benchmark.py
+- Update tests/test_multi_recovery.py
+- Update tests/test_multi_resume.py
+- Update tests/test_recovery_rate.py
+- Update tests/test_uncrash_transport.py
 
 ### Other
-- Update .subactor/recovery/cotutorial/runs/run_codex-old-releases_eaa3580e.json
+- Update .gitignore
 - Update VERSION
-- Update reports/tests-0.9.49.txt
-- Update reports/tests-0.9.50.txt
-- Update reports/tests-0.9.51.txt
-- Update reports/tests-0.9.52.txt
+- Update lab/large_benchmark.py
+- Update lab/page_benchmark.py
+- Update reports/recovery-0956.json
+- Update reports/recovery-0957.json
 - Update reports/tests-0.9.53.txt
-- Update uv.lock
+- Update reports/tests-0.9.54.txt
+- Update reports/tests-0.9.55.txt
+- Update reports/tests-0.9.56.txt
+- ... and 2 more files
 
 Local policy contract, typed events, report projection and adoption inventory.
 
@@ -222,3 +221,16 @@ Interactive recover wizard with explicit selection and APPLY confirmation.
 
 ## 0.9.53
 - Aggregate recovery phase timings and expose dominant phase in CLI and TUI.
+
+## 0.9.54
+- Add disposable-VM large-memory benchmark with bounded recovery batches and phase/CPU/PSI reporting.
+
+## 0.9.55
+- Add bounded UID-authenticated Unix socket advisory exchange and receiver helper.
+- Add replay guard and five transport tests.
+
+## 0.9.56
+- Carry adaptive rate across dynamic batches; report actual rate and pressure-stop metrics.
+
+## 0.9.57
+- Optional bounded multi-process recovery resume after pressure stops; three stable samples, unchanged hard limits, shared wait budget.

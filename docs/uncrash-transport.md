@@ -1,0 +1,5 @@
+# Local advisory transport
+
+`proc://fixswap/protection/exchange` accepts `path` (absolute Unix socket path), `expected_uid` (explicit server UID), and `request` (v1 advisory request). No automatic invocation. Use an owner-controlled runtime directory; never trust a socket in a shared writable directory. Linux SO_PEERCRED authenticates the UID, not the application. The operator must choose the correct UID. Do not expose this operation to untrusted callers.
+
+Protocol: four-byte unsigned big-endian length followed by UTF-8 JSON object, maximum 8192 bytes. One request and one receipt per connection. Client deadline two seconds. Receiver helper `receive_advisory` checks client UID and a shared in-memory ReplayGuard (1024 pending IDs, 30-second validity). The receiver must retain one guard across connections and configure the allowed client UID independently. Restart loses replay history. No listener or snapshot execution is included. Receipt authentication does not verify snapshot files. A production receiver needs its own authorization policy, persistent replay protection and a protected socket directory. Do not run snapshot code in the root Fixswap process.

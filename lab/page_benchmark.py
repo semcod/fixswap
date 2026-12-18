@@ -24,8 +24,14 @@ def verdict(before, after, result):
 
 
 def target(size):
-    if size not in (16*1024**2, 32*1024**2, 64*1024**2):
+    if size not in (16*1024**2, 32*1024**2, 64*1024**2, 256*1024**2, 1024*1024**2, 4096*1024**2):
         raise ValueError("invalid target size")
+    if size > 64*1024**2:
+        if subprocess.run(["systemd-detect-virt", "--vm"], capture_output=True).returncode:
+            raise RuntimeError("VM required")
+        m = memory()
+        if m["available_kib"] < m["total_kib"]*.30 + size/1024:
+            raise RuntimeError("insufficient guest RAM")
     region = mmap.mmap(-1, size, flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS)
     for i in range(0, size, PAGE):
         region[i] = 77

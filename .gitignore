@@ -14,3 +14,4 @@ events.jsonl
 
 # Environment variables
 .env
+identities.json

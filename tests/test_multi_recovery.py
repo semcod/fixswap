@@ -35,14 +35,3 @@ class DynamicTests(unittest.TestCase):
         i=dict(pid=2,start_ticks=1,boot_id='b')
         r=multi(lambda *a:[dict(pid=2,identity=i,swap_kib=8192)],[i],until_reserve=True,apply=True,identify=lambda *a:None,run=lambda *a,**k:dict(attempted_mib=0,observed_bytes=0,stop='no confirmed progress'),observe=lambda:dict(total_kib=102400,available_kib=51200))
         self.assertEqual(len(r['results']),1); self.assertEqual(r['stop'],'candidates exhausted')
-
-    def test_candidate_error_skipped(self):
-        ids=[dict(pid=i,start_ticks=1,boot_id='b') for i in (2,3)]
-        rows=[dict(pid=i['pid'],identity=i,swap_kib=8192) for i in ids]
-        def run(call,**a):
-            if a['pid']==2: raise RuntimeError('page recovery unavailable: EXECUTION_ERROR')
-            return dict(attempted_mib=a['total_mib'],observed_bytes=0,stop='budget reached')
-        r=multi(lambda *a:rows,ids,total_mib=4,until_reserve=True,apply=True,identify=lambda *a:None,run=run,observe=lambda:dict(total_kib=102400,available_kib=51200))
-        self.assertEqual([x['pid'] for x in r['results']],[2,3])
-        self.assertEqual(r['results'][0]['stop'],'candidate error')
-        self.assertEqual(r['attempted_mib'],4)

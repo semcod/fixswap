@@ -1,6 +1,9 @@
 """Rank explicitly authorized processes and recover within one shared budget."""
 import argparse
 import json
+import time
+import math
+from .recovery_rate import pressures
 from . import memory
 from .identity import verify
 from .continuous import campaign
@@ -12,7 +15,11 @@ from .activity import ActivityRanker
 def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
           rate_mib=4, max_rate_mib=16, backend='process-vm-readv',
           apply=False, progress=lambda x: None, identify=verify, run=campaign,
-          until_reserve=False, observe=memory, cancelled=lambda: False):
+          until_reserve=False, observe=memory, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120):
+    if type(max_wait_seconds) is not int or not 1<=max_wait_seconds<=3600:
+        raise ValueError("invalid wait budget")
+    if auto_resume and not until_reserve:
+        raise ValueError("auto-resume requires until-reserve")
     if type(total_mib) is not int or not 1<=total_mib<=32768:
         raise ValueError('invalid shared budget')
     if not all(type(v) is int for v in (reserve,batch_mib,rate_mib,max_rate_mib)) or not (20<=reserve<=80 and 1<=batch_mib<=64 and 1<=rate_mib<=max_rate_mib<=16):
@@ -26,7 +33,7 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
         identify(item['pid'],item)
         allowed[item['pid']]=item
     if until_reserve:
-        return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe, cancelled=cancelled)
+        return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe, cancelled=cancelled, auto_resume=auto_resume, max_wait_seconds=max_wait_seconds)
     rows=call('process/rank',dict(limit=100,min_swap_mib=1))
     if isinstance(rows,dict): rows=rows['result']
     selected=sorted((r for r in rows if r['pid'] in allowed and r['identity']==allowed[r['pid']]),key=lambda r:(-r['swap_kib'],r['pid']))
@@ -38,11 +45,7 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
         size=min(total_mib-attempted,max(1,row['swap_kib']//1024))
         def report(r):
             progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
-        try:
-            result=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=batch_mib,rate_mib=rate_mib,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled} if run is campaign else {}))
-        except (OSError,ValueError,RuntimeError,KeyError) as error:
-            results.append(dict(pid=pid,attempted_mib=0,observed_bytes=0,stop='candidate error',error=type(error).__name__))
-            continue
+        result=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=batch_mib,rate_mib=rate_mib,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled} if run is campaign else {}))
         results.append(result); attempted+=result['attempted_mib']; observed+=result['observed_bytes']
         if result['stop'] not in ('budget reached','no confirmed progress','dry-run: one batch'):
             stop=result['stop']; break
@@ -51,10 +54,26 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
 
 
 def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
-            max_rate_mib, backend, apply, progress, identify, run, observe, cancelled=lambda: False):
+            max_rate_mib, backend, apply, progress, identify, run, observe, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120):
     """Refresh ranking between bounded batches; never expand authorization."""
     attempted=observed=0; results=[]; excluded=set(); eligible=set()
     stop='budget reached'; current=rate_mib; activity=ActivityRanker()
+    waited=0.0; pauses=0
+    def wait_safe(pid):
+        nonlocal waited, pauses
+        pauses+=1; stable=0
+        while waited<max_wait_seconds:
+            if cancelled(): return False
+            identify(pid,allowed[pid])
+            m=observe(); v=pressures()
+            if len(v)!=3 or any(not math.isfinite(x) or x<0 for x in v): return False
+            if m['total_kib']<=0 or not 0<=m['available_kib']<=m['total_kib']: return False
+            safe=m['available_kib']>m['total_kib']*(reserve+7)/100 and v[0]<1 and v[1]<1 and v[2]<40
+            stable=stable+1 if safe else 0
+            progress(dict(phase='WAIT',pid=pid,session_attempted_mib=attempted,session_observed_bytes=observed,waited_seconds=waited))
+            if stable>=3: return True
+            delay=min(2,max_wait_seconds-waited); start=time.monotonic(); time.sleep(delay); waited+=max(delay,time.monotonic()-start)
+        return False
     while attempted<total_mib:
         if cancelled(): stop="cancelled"; break
         m=observe(); total=m['total_kib']; available=m['available_kib']
@@ -74,23 +93,22 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
         size=min(batch_mib,total_mib-attempted,headroom,row['swap_kib']//1024)
         def report(r):
             progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
-        try:
-            r=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=size,rate_mib=current,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled} if run is campaign else {}))
-        except (OSError,ValueError,RuntimeError,KeyError) as error:
-            results.append(dict(pid=pid,attempted_mib=0,observed_bytes=0,stop='candidate error',error=type(error).__name__))
-            excluded.add(pid)
-            continue
+        r=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=size,rate_mib=current,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report, **({"cancelled": cancelled, "carry_rate": bool(results)} if run is campaign else {}))
         used=r['attempted_mib']; gain=r['observed_bytes']
         if not 0<=used<=size or not 0<=gain<=used*1048576:
             raise RuntimeError('invalid batch accounting')
         attempted+=used; observed+=gain
-        results.append(dict(pid=pid,attempted_mib=used,observed_bytes=gain,stop=r['stop'],profile=r.get('profile')))
+        results.append(dict(pid=pid,attempted_mib=used,observed_bytes=gain,stop=r['stop'],profile=r.get('profile'),rate_mib=r.get('final_rate_mib',current),stop_detail=r.get('stop_detail')))
         if not apply: stop='dry-run: one batch'; break
         if r['stop'] not in ('budget reached','no confirmed progress'):
+            if auto_resume and attempted<total_mib and r['stop'] in ('pressure or reserve','adaptive pressure or unavailable PSI'):
+                if wait_safe(pid):
+                    current=1; continue
+                stop='cancelled' if cancelled() else 'resume unavailable or wait budget exhausted'; break
             stop=r['stop']; break
         if not used or not gain: excluded.add(pid)
         current=r.get('final_rate_mib',current)
-    return dict(apply=apply,attempted_mib=attempted,observed_bytes=observed,stop=stop,results=results,eligible=len(eligible),until_reserve=True)
+    return dict(apply=apply,attempted_mib=attempted,observed_bytes=observed,stop=stop,results=results,eligible=len(eligible),until_reserve=True,waited_seconds=waited,pauses=pauses)
 
 
 def select_identities(call, pids=None, discover=False):
@@ -116,6 +134,8 @@ def main(argv):
     p.add_argument('--backend',choices=['pread','process-vm-readv','auto'],default='process-vm-readv')
     p.add_argument('--until-reserve',action='store_true'); p.add_argument('--apply',action='store_true'); p.add_argument('--no-ui',action='store_true'); p.add_argument('--state',default='.fixswap-uribus')
     p.add_argument("--benchmark-report")
+    p.add_argument("--auto-resume",action="store_true")
+    p.add_argument("--max-wait-seconds",type=int,default=120)
     a=vars(p.parse_args(argv)); path=a.pop('state');
     discover=a.pop('discover'); pids=a.pop('pids'); filename=a.pop('identities_file')
     if discover and a['apply']: p.error('--discover cannot be combined with --apply; select explicit --pid values')
@@ -134,7 +154,7 @@ def main(argv):
                     print(json.dumps(dict(apply=False,stop='no candidates',results=[]))); return
             ui.draw(memory(),'START','Multi-process recovery')
             def progress(r):
-                ui.draw(memory(),'RECOVERY',f"PID {r['pid']} | observed {r['session_observed_bytes']/1048576:.2f} MiB | attempted {r['session_attempted_mib']} MiB | {detail(r.get('profile'))}")
+                ui.draw(memory(),r.get('phase','RECOVERY'),f"PID {r['pid']} | observed {r['session_observed_bytes']/1048576:.2f} MiB | attempted {r['session_attempted_mib']} MiB | {detail(r.get('profile'))}")
             result=multi(s.call,**a,progress=progress)
             print(json.dumps(result,indent=2))
     except KeyboardInterrupt: p.exit(130,'interrupted\n')
