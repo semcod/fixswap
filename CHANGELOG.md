@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.9.41] - 2026-12-18
+
+### Docs
+- Update CHANGELOG.md
+- Update README.md
+
+### Test
+- Update tests/test_ranking.py
+
+### Other
+- Update VERSION
+- Update reports/tests-0.9.41.txt
+- Update uv.lock
+
 ## [0.9.40] - 2026-12-18
 
 ### Docs
