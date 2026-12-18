@@ -2,23 +2,24 @@
 
 ## [Unreleased]
 
-## [0.9.34] - 2026-12-18
+## [0.9.38] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
+- Update docs/recovery-resume.md
 
 ### Test
-- Update tests/test_continuous.py
-- Update tests/test_page_batch.py
-- Update tests/test_tui_jobs.py
+- Update tests/test_multi_recovery.py
+- Update tests/test_recovery_rate.py
+- Update tests/test_resume.py
 
 ### Other
 - Update VERSION
-- Update reports/tests-0.9.31.txt
-- Update reports/tests-0.9.32.txt
-- Update reports/tests-0.9.33.txt
-- Update reports/tests-0.9.34.txt
+- Update reports/tests-0.9.35.txt
+- Update reports/tests-0.9.36.txt
+- Update reports/tests-0.9.37.txt
+- Update reports/tests-0.9.38.txt
 - Update uv.lock
 
 Local policy contract, typed events, report projection and adoption inventory.
@@ -149,3 +150,17 @@ Read-only curses TUI with history and URI-routed dry-run planning.
 
 ## 0.9.34
 - Bounded recovery campaign via URI Bus with per-batch feedback.
+
+## 0.9.35
+- Optional adaptive recovery rate between batches; fail closed on invalid PSI.
+
+## 0.9.36
+- Optional bounded automatic resume after pressure/reserve stops; three safe samples and identity verification.
+- Three regression tests.
+
+## 0.9.37
+- Explicit multi-process allowlist, shared budget and sequential URI campaigns.
+
+## 0.9.38
+- Optional dynamic multi-process ranking with bounded headroom and no-progress exclusion.
+- Two regression tests.

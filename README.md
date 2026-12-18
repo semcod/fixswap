@@ -2,11 +2,11 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.34-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.16-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-1.6h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.38-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.17-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-2.0h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.1637 (7 commits)
-- 👤 **Human dev:** ~$163 (1.6h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.1719 (8 commits)
+- 👤 **Human dev:** ~$196 (2.0h @ $100/h, 30min dedup)
 
 Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
@@ -157,6 +157,18 @@ The existing rate and total limits remain unchanged. Live swap benchmark require
 ### Bounded recovery campaign (experimental)
 
 `fixswap recover-loop --pid PID --total-mib 256 --batch-mib 16` previews one batch. Add `--apply --expected-identity JSON` only for an explicitly authorized test process. Each batch routes through URI Bus; stops on reserve + 5 percentage points, backend stop, or no observed progress. The total is a requested scan budget, not a guaranteed recovered amount. Dashboard updates between batches. No automatic multi-process migration.
+
+### Adaptive recovery
+`recover-loop --adaptive-rate --rate-mib 4 --max-rate-mib 16` adjusts requested rate between batches in apply mode. Existing safety checks remain active.
+
+### Automatic recovery resume (0.9.36)
+Add `--adaptive-rate --auto-resume --max-wait-seconds 120` to an authorized `recover-loop` invocation. Recovery waits on pressure/reserve stops, checks identity and fresh PSI every two seconds, and requires three safe observations (RAM above reserve + 7 percentage points, memory/io full below 1%, CPU some below 25%). The cumulative sleep budget is bounded; invalid PSI, identity changes, read errors and ordinary no-progress results do not resume. Interrupted batches count against the requested session budget. This is not a hard wall-clock timeout for kernel calls. Dry-run never waits. Terminal WAIT status uses measured memory, not simulated progress.
+
+### Multi-process recovery (0.9.37)
+`fixswap recover-multi --identities "$IDENTITIES_JSON" --total-mib 256` ranks only explicitly authorized process identities (JSON array of identity objects from `process/identity`). Dry-run by default; `--apply` is experimental and intended for isolated test processes. Shared requested budget, sequential campaigns, stop on pressure or unexpected errors. Ranking is a snapshot of the top 100 processes, not a continuous global scan. No automatic resume in multi mode yet.
+
+### Dynamic recovery (0.9.38)
+`fixswap recover-multi --identities "$(cat identities.json)" --until-reserve --total-mib 256 --reserve 20` refreshes the ranking between batches. Add `--apply` only for authorized test processes. The session stops at reserve + 5 percentage points, exhausted candidates, pressure or budget. No-progress candidates are excluded for the session. The budget remains mandatory in effect (default 256 MiB). Observed bytes are cumulative batch observations, not unique pages. Automatic resume is not enabled in this mode.
 
 
 ## License

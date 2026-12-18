@@ -1,0 +1,99 @@
+"""Rank explicitly authorized processes and recover within one shared budget."""
+import argparse
+import json
+from . import memory
+from .identity import verify
+from .continuous import campaign
+from .terminal import Dashboard
+
+
+def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
+          rate_mib=4, max_rate_mib=16, backend='process-vm-readv',
+          apply=False, progress=lambda x: None, identify=verify, run=campaign,
+          until_reserve=False, observe=memory):
+    if type(total_mib) is not int or not 1<=total_mib<=32768:
+        raise ValueError('invalid shared budget')
+    if not all(type(v) is int for v in (reserve,batch_mib,rate_mib,max_rate_mib)) or not (20<=reserve<=80 and 1<=batch_mib<=64 and 1<=rate_mib<=max_rate_mib<=16):
+        raise ValueError('invalid recovery settings')
+    if not isinstance(identities,list) or not 1<=len(identities)<=100:
+        raise ValueError('provide 1–100 explicit identities')
+    allowed={}
+    for item in identities:
+        if not isinstance(item,dict) or set(item)!={'pid','start_ticks','boot_id'} or type(item['pid']) is not int or item['pid']<=1 or item['pid'] in allowed:
+            raise ValueError('invalid or duplicate identity')
+        identify(item['pid'],item)
+        allowed[item['pid']]=item
+    if until_reserve:
+        return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe)
+    rows=call('process/rank',dict(limit=100,min_swap_mib=1))
+    if isinstance(rows,dict): rows=rows['result']
+    selected=sorted((r for r in rows if r['pid'] in allowed and r['identity']==allowed[r['pid']]),key=lambda r:(-r['swap_kib'],r['pid']))
+    attempted=observed=0; results=[]; stop='candidates exhausted'
+    for row in selected:
+        if attempted>=total_mib: stop='budget reached'; break
+        pid=row['pid']; identify(pid,allowed[pid])
+        size=min(total_mib-attempted,max(1,row['swap_kib']//1024))
+        def report(r):
+            progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
+        result=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=batch_mib,rate_mib=rate_mib,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report)
+        results.append(result); attempted+=result['attempted_mib']; observed+=result['observed_bytes']
+        if result['stop'] not in ('budget reached','no confirmed progress','dry-run: one batch'):
+            stop=result['stop']; break
+    if attempted>=total_mib and stop=='candidates exhausted': stop='budget reached'
+    return dict(apply=apply,attempted_mib=attempted,observed_bytes=observed,stop=stop,results=results,eligible=len(selected))
+
+
+def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
+            max_rate_mib, backend, apply, progress, identify, run, observe):
+    """Refresh ranking between bounded batches; never expand authorization."""
+    attempted=observed=0; results=[]; excluded=set(); eligible=set()
+    stop='budget reached'; current=rate_mib
+    while attempted<total_mib:
+        m=observe(); total=m['total_kib']; available=m['available_kib']
+        if total<=0 or not 0<=available<=total:
+            stop='invalid memory metrics'; break
+        headroom=int(available-total*(reserve+5)/100)//1024
+        if headroom<1:
+            stop='reserve'; break
+        rows=call('process/rank',dict(limit=100,min_swap_mib=1))
+        if isinstance(rows,dict): rows=rows['result']
+        rows=sorted((r for r in rows if r['pid'] in allowed and r['pid'] not in excluded and r['identity']==allowed[r['pid']] and r['swap_kib']>=1024),key=lambda r:(-r['swap_kib'],r['pid']))
+        if not rows:
+            stop='candidates exhausted'; break
+        eligible.update(r['pid'] for r in rows)
+        row=rows[0]; pid=row['pid']; identify(pid,allowed[pid])
+        size=min(batch_mib,total_mib-attempted,headroom,row['swap_kib']//1024)
+        def report(r):
+            progress(dict(r,pid=pid,session_attempted_mib=attempted+r['attempted_mib'],session_observed_bytes=observed+r['observed_bytes']))
+        r=run(call,pid=pid,expected_identity=allowed[pid],total_mib=size,reserve=reserve,batch_mib=size,rate_mib=current,max_rate_mib=max_rate_mib,backend=backend,apply=apply,adaptive_rate=True,progress=report)
+        used=r['attempted_mib']; gain=r['observed_bytes']
+        if not 0<=used<=size or not 0<=gain<=used*1048576:
+            raise RuntimeError('invalid batch accounting')
+        attempted+=used; observed+=gain
+        results.append(dict(pid=pid,attempted_mib=used,observed_bytes=gain,stop=r['stop']))
+        if not apply: stop='dry-run: one batch'; break
+        if r['stop'] not in ('budget reached','no confirmed progress'):
+            stop=r['stop']; break
+        if not used or not gain: excluded.add(pid)
+        current=r.get('final_rate_mib',current)
+    return dict(apply=apply,attempted_mib=attempted,observed_bytes=observed,stop=stop,results=results,eligible=len(eligible),until_reserve=True)
+
+
+def main(argv):
+    from .bus import Session
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--identities',required=True,type=json.loads)
+    for name,default in [('total-mib',256),('reserve',20),('batch-mib',16),('rate-mib',4),('max-rate-mib',16)]: p.add_argument('--'+name,type=int,default=default)
+    p.add_argument('--backend',choices=['pread','process-vm-readv'],default='process-vm-readv')
+    p.add_argument('--until-reserve',action='store_true'); p.add_argument('--apply',action='store_true'); p.add_argument('--no-ui',action='store_true'); p.add_argument('--state',default='.fixswap-uribus')
+    a=vars(p.parse_args(argv)); path=a.pop('state'); ui=Dashboard(a['reserve'],enabled=not a.pop('no_ui'))
+    try:
+        with Session(path,apply=a['apply']) as s:
+            ui.draw(memory(),'START','Multi-process recovery')
+            def progress(r):
+                ui.draw(memory(),'RECOVERY',f"PID {r['pid']} | observed {r['session_observed_bytes']/1048576:.2f} MiB | attempted {r['session_attempted_mib']} MiB")
+            result=multi(s.call,**a,progress=progress)
+            print(json.dumps(result,indent=2))
+    except KeyboardInterrupt: p.exit(130,'interrupted\n')
+    except (OSError,ValueError,RuntimeError,ImportError,KeyError) as e: p.exit(1,f'stopped: {e}\n')
+    finally: ui.finish()
