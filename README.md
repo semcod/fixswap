@@ -2,15 +2,16 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.41-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.18-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-2.4h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.49-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.19-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-2.5h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.1843 (11 commits)
-- 👤 **Human dev:** ~$239 (2.4h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.1860 (12 commits)
+- 👤 **Human dev:** ~$250 (2.5h @ $100/h, 30min dedup)
 
 Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
 ---
+
 
 Linux only. Install: `python3 -m pip install .` (prefer a virtual environment).
 
@@ -168,6 +169,49 @@ Add `--adaptive-rate --auto-resume --max-wait-seconds 120` to an authorized `rec
 
 ### Dynamic recovery (0.9.38)
 `fixswap recover-multi --identities "$(cat identities.json)" --until-reserve --total-mib 256 --reserve 20` refreshes the ranking between batches. Add `--apply` only for authorized test processes. The session stops at reserve + 5 percentage points, exhausted candidates, pressure or budget. No-progress candidates are excluded for the session. The budget remains mandatory in effect (default 256 MiB). Observed bytes are cumulative batch observations, not unique pages. Automatic resume is not enabled in this mode.
+
+### 0.9.39: unified recovery entry points
+`fixswap auto --recover-swap --identities "$(cat identities.json)" --total-mib 256 --reserve 20` runs the bounded multi-process recovery mode (dry-run by default). This is separate from the sysctl auto controller; do not combine its flags with the legacy auto flags. Add `--apply` only for explicitly authorized test processes. In `fixswap tui --enable-apply --campaign-mib 16`, R prepares a plan and C authorizes a bounded campaign for that selected identity; A retains the 4 MiB operation. Q waits for the worker; P pauses display only. No live campaign cancellation yet.
+
+### Activity-aware recovery
+Dynamic recovery (`--until-reserve`) ranks authorized candidates using major fault and CPU tick deltas between batches. Missing metrics fall back to swap size. Major faults are not necessarily swap faults. No new permissions are granted.
+
+### Recovery profiling (0.9.41)
+`pages` reports `timing_seconds` for safety, recheck, read, verify and throttle. These are completed stage timings, not a full accounting of elapsed time. Adjacent pagemap entries are read together.
+
+### 0.9.42: simpler recovery selection
+Use `.venv/bin/fixswap recover-multi --discover --until-reserve` for diagnostics only. For an explicitly selected test process use `--pid 1234` (repeatable), optionally with `--apply`. Identity is resolved at invocation through URI Bus; check PID immediately before invoking. `--identities-file identities.json` reads JSON directly and reports missing files. Discovery cannot be combined with apply.
+
+### Recovery wizard
+Run `.venv/bin/fixswap recover` in a terminal for interactive dry-run selection. For isolated test processes only, add `--apply` and type APPLY after selecting rows. No identities file required.
+
+### Recovery pacing (0.9.44)
+The rate limiter includes batch safety, read and verification time. No unused time is banked. The requested rate is not a physical disk bandwidth guarantee.
+
+### Benchmark-based backend selection (0.9.45)
+
+In a disposable Linux VM with active swap, generate a report:
+
+```sh
+sudo env PYTHONPATH=src python3 lab/compare_pages.py --confirm-disposable-vm --repeats 3 > reports/page-comparison.json
+```
+
+Use the report explicitly with `fixswap recover --backend auto --benchmark-report reports/page-comparison.json` (also supported by recover-loop and recover-multi). The selector recomputes median confirmed throughput, rejects failed trials and requires 3–5 successful trials per eligible backend. No report means no automatic selection. Reports are operator-supplied evidence, not authenticated or bound to hardware/kernel. Existing authorization and safety checks remain mandatory. No automatic retry with another backend after an execution failure.
+
+### Uncrash bridge
+
+`fixswap uri proc://fixswap/protection/status` — read-only discovery. See docs/uncrash-bridge.md.
+
+Reactive protection: see [docs/protection-watch.md](docs/protection-watch.md).
+
+See [snapshot request contract](docs/snapshot-request.md) for Uncrash advisory events.
+
+## 0.9.49 — TUI protection status
+
+`fixswap tui` queries `protection/status` through the existing background worker every 30 seconds when idle. Service status is advisory; snapshot verification remains unavailable. No snapshot is triggered. Root user sessions report service status unknown.
+
+### Advisory protection handoff (0.9.48)
+`fixswap auto --protect-uncrash --event-log logs/events.jsonl` emits `auto.protection.request` (via `proc://fixswap/protection/request`) on eligible warning recommendations. Requests expire after 30 seconds, carry `snapshot_verified=false` and `apply=false`, and never execute a snapshot. See [snapshot request](docs/snapshot-request.md).
 
 
 ## License

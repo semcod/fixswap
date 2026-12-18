@@ -2,7 +2,7 @@
 from .interface import parse_dsl, translate
 from .bus import PREFIX
 READ={'memory.status':'memory/status','swap.top':'swap/top','setup.recommend':'setup/recommend'}
-URI_READ={'workload/services','memory/status','memory/observe','swap/top','setup/inventory'}
+URI_READ={'protection/status','workload/services','memory/status','memory/observe','swap/top','setup/inventory'}
 def execute(data, session):
     if not isinstance(data,dict) or set(data)!={'mode','text'}: raise ValueError('invalid request')
     mode,text=data['mode'],data['text']

@@ -2,60 +2,44 @@
 
 ## [Unreleased]
 
-## [0.9.41] - 2026-12-18
-
-### Docs
-- Update CHANGELOG.md
-- Update README.md
-
-### Test
-- Update tests/test_ranking.py
-
-### Other
-- Update VERSION
-- Update reports/tests-0.9.41.txt
-- Update uv.lock
-
-## [0.9.40] - 2026-12-18
+## [0.9.49] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
 - Update docs/README.md
 - Update docs/auto-recovery.md
+- Update docs/backend-selection.md
+- Update docs/protection-watch.md
+- Update docs/snapshot-request.md
+- Update docs/uncrash-bridge.md
+- Update docs/unified-recovery.md
 
 ### Test
-- Update tests/test_remote_read.py
-
-### Other
-- Update VERSION
-- Update reports/tests-0.9.40.txt
-- Update uv.lock
-
-## [0.9.39] - 2026-12-18
-
-### Docs
-- Update README.md
-
-## [0.9.38] - 2026-12-18
-
-### Docs
-- Update CHANGELOG.md
-- Update README.md
-- Update docs/recovery-resume.md
-
-### Test
+- Update tests/test_activity.py
+- Update tests/test_backend_selection.py
 - Update tests/test_multi_recovery.py
-- Update tests/test_recovery_rate.py
-- Update tests/test_resume.py
+- Update tests/test_pacing.py
+- Update tests/test_page_states.py
+- Update tests/test_protection_watch.py
+- Update tests/test_ranking.py
+- Update tests/test_remote_read.py
+- Update tests/test_selection.py
+- Update tests/test_snapshot_request.py
+- ... and 4 more files
 
 ### Other
 - Update VERSION
-- Update reports/tests-0.9.35.txt
-- Update reports/tests-0.9.36.txt
-- Update reports/tests-0.9.37.txt
-- Update reports/tests-0.9.38.txt
-- Update uv.lock
+- Update reports/tests-0.9.39.txt
+- Update reports/tests-0.9.40.txt
+- Update reports/tests-0.9.41.txt
+- Update reports/tests-0.9.42.txt
+- Update reports/tests-0.9.43.txt
+- Update reports/tests-0.9.44.txt
+- Update reports/tests-0.9.45.txt
+- Update reports/tests-0.9.46.txt
+- Update reports/tests-0.9.47.txt
+- ... and 3 more files
 
 Local policy contract, typed events, report projection and adoption inventory.
 
@@ -200,8 +184,37 @@ Read-only curses TUI with history and URI-routed dry-run planning.
 - Optional dynamic multi-process ranking with bounded headroom and no-progress exclusion.
 - Two regression tests.
 
+## 0.9.39
+- Explicit auto recovery mode and bounded TUI campaign.
+- Two routing/scope tests; live migration not verified.
+
 ## 0.9.40
-- Integrate dynamic multi-process SWAP recovery, adaptive rate and automatic backend selection into `fixswap auto`; SIGUSR1 pause/resume and live recovered/ETA events.
+- Dynamic recovery prioritizes observed major faults and CPU activity among authorized candidates. First sample falls back to swap size.
 
 ## 0.9.41
-- Activity-aware process ranking (state/CPU ticks, running processes deprioritized) and `--backend auto` selection for recover-loop/recover-multi.
+- Coalesce adjacent pagemap checks; report stage timings. Safety checks and rate limits unchanged.
+
+## 0.9.42
+- Add diagnostic discovery, explicit PID selection and direct identity file input.
+
+## 0.9.43
+Interactive recover wizard with explicit selection and APPLY confirmation.
+
+## 0.9.44
+- Recovery pacing subtracts elapsed batch work from the requested interval, without banking unused credit. Safety checks and limits unchanged.
+
+## 0.9.45
+- Explicit benchmark-driven backend selection in recovery CLI commands; four new unit tests.
+
+## 0.9.46
+- Optional read-only Uncrash discovery and protection advice.
+
+## 0.9.47
+- Optional reactive Uncrash advisory with hysteresis and cooldown.
+
+## 0.9.48
+- Versioned advisory snapshot request events; no snapshot execution.
+
+## 0.9.49 — TUI protection status
+
+`fixswap tui` queries `protection/status` through the existing background worker every 30 seconds when idle. Service status is advisory; snapshot verification remains unavailable. No snapshot is triggered. Root user sessions report service status unknown.

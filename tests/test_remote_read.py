@@ -1,5 +1,5 @@
 import ctypes, os, unittest
-from fixswap.page_recovery import read_remote, recover, resolve_backend
+from fixswap.page_recovery import read_remote, recover
 
 class RemoteRead(unittest.TestCase):
     def test_self_read(self):
@@ -14,8 +14,3 @@ class RemoteRead(unittest.TestCase):
         with self.assertRaises(OSError): read_remote(os.getpid(),0)
     def test_invalid_backend(self):
         with self.assertRaises(ValueError): recover(1234,backend='unknown')
-
-    def test_resolve_backend(self):
-        self.assertIn(resolve_backend('auto'), ('pread','process-vm-readv'))
-        self.assertEqual(resolve_backend('pread'), 'pread')
-        with self.assertRaises(ValueError): resolve_backend('bad')

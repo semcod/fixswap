@@ -7,15 +7,13 @@ from .identity import verify
 from . import memory
 from .terminal import Dashboard
 from .recovery_rate import next_rate, pressures
-from .page_recovery import resolve_backend
 
 
 def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
-             batch_mib=16, rate_mib=4, backend='auto',
+             batch_mib=16, rate_mib=4, backend='process-vm-readv',
              apply=False, progress=lambda x: None, adaptive_rate=False, max_rate_mib=16, auto_resume=False, max_wait_seconds=120):
     if not all(type(v) is int for v in (pid,reserve,total_mib,batch_mib,rate_mib)) or not (pid>1 and 20<=reserve<=80 and 1<=total_mib<=32768 and 1<=batch_mib<=64 and 1<=rate_mib<=16):
         raise ValueError('invalid campaign parameters')
-    backend = resolve_backend(backend)
     if backend not in ('pread','process-vm-readv') or (apply and not expected_identity):
         raise ValueError('backend or explicit identity invalid')
     if type(max_rate_mib) is not int or not rate_mib <= max_rate_mib <= 16:
@@ -61,7 +59,15 @@ def campaign(call, *, pid, expected_identity, reserve=20, total_mib=256,
         size=min(batch_mib,total_mib-attempted)
         args=dict(pid=pid,expected_identity=expected_identity,reserve=reserve,limit_mib=size,rate_mib=current_rate,backend=backend)
         response=call('pages/recover',args)
-        r=response.get('result',response)
+        if not isinstance(response,dict):
+            raise RuntimeError('page recovery unavailable: invalid_response')
+        if response.get('ok') is False:
+            error=response.get('error')
+            code=error.get('code') if isinstance(error,dict) else type(error).__name__ if error else 'recovery_error'
+            raise RuntimeError(f'page recovery unavailable: {code}')
+        r=response.get('result', response)
+        if not isinstance(r,dict) or 'vm_swap_before_kib' not in r or 'vm_swap_after_kib' not in r:
+            raise RuntimeError('page recovery unavailable: invalid_result')
         rounds+=1; attempted+=size
         delta=r['vm_swap_before_kib']-r['vm_swap_after_kib']
         confirmed=min(max(0,delta)*1024,r['observed_present_bytes']) if apply else 0
@@ -82,12 +88,15 @@ def main(argv):
     p.add_argument('--pid',type=int,required=True)
     p.add_argument('--expected-identity',type=json.loads)
     for name,default in [('reserve',20),('total-mib',256),('batch-mib',16),('rate-mib',4)]: p.add_argument('--'+name,type=int,default=default)
-    p.add_argument('--backend',choices=['auto','pread','process-vm-readv'],default='auto')
+    p.add_argument('--backend',choices=['pread','process-vm-readv','auto'],default='process-vm-readv')
     p.add_argument('--adaptive-rate',action='store_true'); p.add_argument('--max-rate-mib',type=int,default=16)
     p.add_argument('--auto-resume',action='store_true'); p.add_argument('--max-wait-seconds',type=int,default=120)
     p.add_argument('--apply',action='store_true'); p.add_argument('--no-ui',action='store_true'); p.add_argument('--state',default='.fixswap-uribus')
+    p.add_argument("--benchmark-report")
     a=vars(p.parse_args(argv)); path=a.pop('state'); ui=Dashboard(a['reserve'],enabled=not a.pop('no_ui'))
     try:
+        from .backend_selection import resolve
+        a["backend"] = resolve(a["backend"], a.pop("benchmark_report"))
         with Session(path,apply=a['apply']) as s:
             def progress(r):
                 ui.draw(memory(),r.get('phase','BATCH COMPLETE'),f"Batches {r['rounds']} | observed {r['observed_bytes']/1048576:.2f} MiB | rate {r['rate_mib']} MiB/s")

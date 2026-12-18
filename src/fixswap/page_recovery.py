@@ -20,6 +20,22 @@ def state(fd, address):
     return struct.unpack('=Q', raw)[0]
 
 
+def states(fd, pages):
+    """Coalesce adjacent entries, without reading gaps or caching state."""
+    out = []
+    i = 0
+    while i < len(pages):
+        j = i + 1
+        while j < len(pages) and pages[j] == pages[j-1] + PAGE:
+            j += 1
+        raw = os.pread(fd, (j-i)*8, pages[i]//PAGE*8)
+        if len(raw) != (j-i)*8:
+            raise OSError('short pagemap read')
+        out.extend(v for (v,) in struct.iter_unpack('=Q', raw))
+        i = j
+    return out
+
+
 def addresses(fd, mappings, scan_pages):
     remaining = scan_pages
     for lo, hi in mappings:
@@ -82,19 +98,6 @@ def read_remote(pid, address):
     return True
 
 
-def resolve_backend(value):
-    if value in ('pread', 'process-vm-readv'):
-        return value
-    if value != 'auto':
-        raise ValueError('unsupported backend')
-    buf = C.c_ubyte(1)
-    try:
-        read_remote(os.getpid(), C.addressof(buf))
-        return 'process-vm-readv'
-    except OSError:
-        return 'pread'
-
-
 def batches(items, size, limit):
     from itertools import islice
     it = iter(islice(items, limit))
@@ -103,6 +106,11 @@ def batches(items, size, limit):
         if not group:
             return
         yield group
+
+
+def pacing_delay(batch_bytes, rate_mib, elapsed):
+    """No accumulated credit: slow batches never permit a later burst."""
+    return max(0.0, batch_bytes / (rate_mib * 1024**2) - elapsed)
 
 
 def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_identity=None, backend="pread"):
@@ -130,37 +138,51 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
             size = 32 if backend == 'process-vm-readv' and apply else 1
             result['batch_pages'] = size
             result['read_calls'] = 0
+            result['timing_seconds'] = dict(safety=0.0, recheck=0.0, read=0.0, verify=0.0, throttle=0.0)
+            timing = result['timing_seconds']
             for group in batches(addresses(pm.fileno(), mappings, 262144), size, limit_mib*1024**2//PAGE):
                 result['selected_pages'] += len(group)
                 if not apply:
                     continue
+                t=time.monotonic()
+                batch_started=t
                 verify(pid, expected)
                 m=memory()
                 if m['available_kib'] - len(group)*PAGE/1024 <= m['total_kib']*(reserve+5)/100 or any(not math.isfinite(value) or value>=threshold for value,threshold in [(psi('memory','full'),5),(psi('io','full'),5),(psi('cpu','some'),50)]):
                     result['stop']='pressure or reserve'; break
-                group = [addr for addr in group if state(pm.fileno(),addr)&SWAPPED]
+                timing['safety'] += time.monotonic()-t
+                t=time.monotonic()
+                group = [addr for addr, entry in zip(group, states(pm.fileno(), group)) if entry&SWAPPED and not entry&PRESENT]
+                timing['recheck'] += time.monotonic()-t
                 if not group:
                     continue
                 try:
                     verify(pid, expected)
+                    t=time.monotonic()
                     result['read_calls'] += 1
                     if backend == 'process-vm-readv':
                         n = read_remote_batch(pid, group)
                     else:
                         n = len(os.pread(mem.fileno(),1,group[0]))
+                    timing['read'] += time.monotonic()-t
+                    t=time.monotonic()
                     result['read_pages'] += n
                     verify(pid, expected)
-                    for addr in group[:n]:
-                        entry=state(pm.fileno(),addr)
+                    for entry in states(pm.fileno(), group[:n]):
                         if entry&PRESENT and not entry&SWAPPED:
                             result['present_after']+=1
+                    timing['verify'] += time.monotonic()-t
                     if n != len(group):
                         result['errors']+=1
                         result['stop']='partial read'; break
                 except OSError:
                     result['errors']+=1
                     result['stop']='read error'; break
-                time.sleep(len(group)*PAGE/(rate_mib*1024**2))
+                t=time.monotonic()
+                delay = pacing_delay(len(group)*PAGE, rate_mib, t-batch_started)
+                if delay:
+                    time.sleep(delay)
+                timing['throttle'] += time.monotonic()-t
         finally:
             if mem: mem.close()
     verify(pid, expected)

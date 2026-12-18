@@ -41,4 +41,4 @@ See [pressure-events.md](pressure-events.md).
 
 - [Resource budget](resource-budget.md)
 
-- [Auto recovery integration](auto-recovery.md)
+- [Snapshot request](snapshot-request.md)
