@@ -2,11 +2,11 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.59-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.24-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-3.2h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.60-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.25-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-3.3h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.2408 (16 commits)
-- 👤 **Human dev:** ~$319 (3.2h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.2460 (17 commits)
+- 👤 **Human dev:** ~$334 (3.3h @ $100/h, 30min dedup)
 
 Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
@@ -225,6 +225,9 @@ See [local Uncrash transport](docs/uncrash-transport.md) for the optional adviso
 
 ### Multi-process pressure resume
 With `recover-multi --until-reserve --auto-resume --max-wait-seconds 120`, pressure stops can pause and resume at 1 MiB/s after three samples with CPU PSI below 40%, memory and I/O full PSI below 1%, and available RAM above reserve + 7 percentage points. Wait budget is shared across the campaign. Hard safety limits remain unchanged. A persistently busy machine may never resume. Attempted batches count against the original budget even if interrupted.
+
+### Experimental differential CPU policy (0.9.59)
+`recover-multi --until-reserve --cpu-policy differential` samples initial CPU PSI and adjusts the rate between batches. Above 50% CPU PSI the rate is capped at 4 MiB/s, with hard stop at 80%. Memory and I/O limits remain unchanged. Baseline is a single sample, not causal attribution. Report includes `cpu_baseline` and per-batch `controller_cpu_seconds` (current process only). Invalid initial CPU PSI or >=80% refuses apply. Use small authorized tests first.
 
 
 ## License

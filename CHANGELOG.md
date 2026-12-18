@@ -2,22 +2,20 @@
 
 ## [Unreleased]
 
-## [0.9.59] - 2026-12-18
+## [0.9.60] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
-- Update docs/workstation-policy.md
 
 ### Test
-- Update tests/test_workstation_policy.py
+- Update tests/test_differential.py
 
 ### Other
 - Update VERSION
-- Update reports/recovery-0958-priority5.json
-- Update reports/recovery-0958.json
-- Update reports/tests-0.9.58.txt
+- Update reports/recovery-0959.json
 - Update reports/tests-0.9.59.txt
+- Update reports/tests-0.9.60.txt
 - Update uv.lock
 
 Local policy contract, typed events, report projection and adoption inventory.
@@ -229,4 +227,7 @@ Interactive recover wizard with explicit selection and APPLY confirmation.
 Opt-in workstation CPU policy for dynamic multi recovery; strict remains default.
 
 ## 0.9.59
-- Preserve workstation CPU policy with rule-based rate control and restore fail-closed discovery error handling.
+- Experimental differential CPU policy and per-batch CPU time.
+
+## 0.9.60
+- Differential CPU policy (relative to observed baseline) and fail-closed recovery discovery error handling.

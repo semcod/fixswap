@@ -126,7 +126,7 @@ def pacing_delay(batch_bytes, rate_mib, elapsed):
 
 
 def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_identity=None, backend="pread", cpu_policy="strict"):
-    if cpu_policy not in ("strict", "workstation"):
+    if cpu_policy not in ("strict", "workstation", "differential"):
         raise ValueError("invalid CPU policy")
     if backend not in ("pread", "process-vm-readv"):
         raise ValueError("unsupported backend")
@@ -171,7 +171,7 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
                 verify(pid, expected)
                 m=memory()
                 pressures = (psi('memory','full'), psi('io','full'), psi('cpu','some'))
-                if m['available_kib'] - len(group)*PAGE/1024 <= m['total_kib']*(reserve+5)/100 or any(not math.isfinite(value) or value<0 or value>=threshold for value,threshold in zip(pressures,(5,5,80 if cpu_policy == "workstation" else 50))):
+                if m['available_kib'] - len(group)*PAGE/1024 <= m['total_kib']*(reserve+5)/100 or any(not math.isfinite(value) or value<0 or value>=threshold for value,threshold in zip(pressures,(5,5,80 if cpu_policy != "strict" else 50))):
                     result['stop_detail'] = dict(available_kib=m['available_kib'], total_kib=m['total_kib'], reserve_pct=reserve+5, memory_full=pressures[0], io_full=pressures[1], cpu_some=pressures[2], batch_pages=len(group))
                     timing['safety'] += time.monotonic()-t
                     result['stop']='pressure or reserve'; break
@@ -208,7 +208,7 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
                     new_size = next_batch_size(size, t-batch_started, pressures)
                     result['batch_adjustments'] += int(new_size != size)
                     size = new_size
-                delay = pacing_delay(len(group)*PAGE, 1 if cpu_policy == "workstation" and pressures[2]>=50 else rate_mib, t-batch_started)
+                delay = pacing_delay(len(group)*PAGE, (1 if cpu_policy == "workstation" else min(4, rate_mib)) if cpu_policy != "strict" and pressures[2]>=50 else rate_mib, t-batch_started)
                 if delay:
                     time.sleep(delay)
                 timing['throttle'] += time.monotonic()-t
