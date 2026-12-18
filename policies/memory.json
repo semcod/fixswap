@@ -1,0 +1,11 @@
+{
+  "schema": "fixswap.policy/v1",
+  "reserve": 20,
+  "hysteresis": 5,
+  "low": 1,
+  "high": 60,
+  "psi_full_max": 5,
+  "batch_max_mib": 64,
+  "allow_swapoff": false,
+  "allow_kill": false
+}

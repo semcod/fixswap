@@ -1,0 +1,16 @@
+[build-system]
+requires = ['setuptools>=61']
+build-backend = 'setuptools.build_meta'
+[project]
+name = 'fixswap'
+version = '0.9.15'
+requires-python = '>=3.11'
+description = 'Linux adaptive swap preference controller'
+readme = 'README.md'
+dependencies = ["uribus==0.1.0", "uritime-urtlog>=0.4.3"]
+[project.optional-dependencies]
+uri = ["uribus==0.1.0", "uritime-urtlog>=0.4.3"]
+[project.scripts]
+fixswap = 'fixswap:main'
+[tool.setuptools.packages.find]
+where = ['src']

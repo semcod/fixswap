@@ -1,0 +1,4 @@
+# Multi-OS matrix (0.9.1)
+Run `make matrix` from the project root. Each service builds and runs independently; logs and summary are under reports/matrix. A nonzero exit indicates at least one failure or blocked run. Images are tag-pinned, not digest-pinned. Real URI Bus round trips are mandatory in the probe. No host sysctl writes, privileged mode, or swapoff are used. Container tests share the host kernel; Windows/macOS and kernel-specific swap behavior require separate VM tests. Build requires registry and package-index access. The runtime has no network and a read-only root filesystem with temporary storage. The small profile checks installation/runtime under a 128 MiB memory limit, not actual swap throughput. 
+
+Local evidence: both Python executables are 3.13.5 on the same Linux kernel; each ran 49 tests, 48 passed and one real URI integration skipped. All seven Docker runs were blocked by missing Docker. No cross-distribution success is claimed.

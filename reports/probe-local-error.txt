@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from fixswap.probe import probe; import json; print(json.dumps(probe(),indent=2))
+                                                                   ~~~~~^^
+  File "/mnt/data/v0910/fixswap/src/fixswap/probe.py", line 29, in probe
+    size=size_mib*MIB; hw=guard(reserve,size); rows=[]
+                          ~~~~~^^^^^^^^^^^^^^
+  File "/mnt/data/v0910/fixswap/src/fixswap/probe.py", line 24, in guard
+    if psi('memory','full')>=5 or psi('io','full')>=5 or psi('cpu','some')>=50: raise ValueError('pressure too high')
+       ~~~^^^^^^^^^^^^^^^^^
+  File "/mnt/data/v0910/fixswap/src/fixswap/auto.py", line 11, in psi
+    for line in Path('/proc/pressure/'+kind).read_text().splitlines():
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 548, in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_abc.py", line 632, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 539, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/pressure/memory'

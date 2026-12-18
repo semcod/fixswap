@@ -1,0 +1,23 @@
+# Fixswap documentation index
+
+- [Architecture and safety](architecture.md)
+- [Anomaly catalog](anomalies.md)
+- [URI Bus](uribus.md)
+- [Operations and validation](operations.md)
+- [Log contract](../logs/README.md)
+- [Release report](../reports/README.md)
+- [Adoption registry](../.wellmanifest/adoption.json)
+
+These are local WellManifest-inspired documents; upstream compliance is pending verification.
+
+- [Multi-OS compatibility](matrix.md)
+
+- [Durable recovery](recovery.md)
+
+- [Hardware probe](hardware-probe.md)
+
+- [Kernel matrix](kernel-matrix.md)
+
+- [Autotune](autotune.md)
+
+- [Adaptive reclaim](adaptive-reclaim.md)

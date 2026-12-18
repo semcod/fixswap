@@ -1,0 +1,243 @@
+[
+  {
+    "schema": "fixswap.setup/v1",
+    "profile": "embedded",
+    "policy": {
+      "schema": "fixswap.policy/v1",
+      "reserve": 20,
+      "hysteresis": 5,
+      "low": 1,
+      "high": 20,
+      "psi_full_max": 5,
+      "batch_max_mib": 16,
+      "allow_swapoff": false,
+      "allow_kill": false
+    },
+    "resources": {
+      "effective_bytes": 1073741824,
+      "cpu": 1,
+      "swaps": [
+        {
+          "medium": "hdd"
+        }
+      ],
+      "container": false,
+      "cgroup_limited": false,
+      "psi": true
+    },
+    "host_auto_eligible": true,
+    "reserve_gib": 0.2,
+    "zram_candidate_gib": 0,
+    "disk_swap_candidate_gib": 2,
+    "compression_candidate": "lz4",
+    "notes": [],
+    "confidence": "heuristic; benchmark required",
+    "benchmark_candidates": [
+      1,
+      10,
+      20,
+      60
+    ]
+  },
+  {
+    "schema": "fixswap.setup/v1",
+    "profile": "embedded",
+    "policy": {
+      "schema": "fixswap.policy/v1",
+      "reserve": 20,
+      "hysteresis": 5,
+      "low": 1,
+      "high": 20,
+      "psi_full_max": 5,
+      "batch_max_mib": 16,
+      "allow_swapoff": false,
+      "allow_kill": false
+    },
+    "resources": {
+      "effective_bytes": 4294967296,
+      "cpu": 4,
+      "swaps": [
+        {
+          "medium": "hdd"
+        }
+      ],
+      "container": false,
+      "cgroup_limited": false,
+      "psi": true
+    },
+    "host_auto_eligible": true,
+    "reserve_gib": 0.8,
+    "zram_candidate_gib": 1.0,
+    "disk_swap_candidate_gib": 2,
+    "compression_candidate": "lz4",
+    "notes": [],
+    "confidence": "heuristic; benchmark required",
+    "benchmark_candidates": [
+      1,
+      10,
+      20,
+      60
+    ]
+  },
+  {
+    "schema": "fixswap.setup/v1",
+    "profile": "server",
+    "policy": {
+      "schema": "fixswap.policy/v1",
+      "reserve": 20,
+      "hysteresis": 5,
+      "low": 1,
+      "high": 60,
+      "psi_full_max": 5,
+      "batch_max_mib": 16,
+      "allow_swapoff": false,
+      "allow_kill": false
+    },
+    "resources": {
+      "effective_bytes": 8589934592,
+      "cpu": 4,
+      "swaps": [
+        {
+          "medium": "ssd"
+        }
+      ],
+      "container": false,
+      "cgroup_limited": false,
+      "psi": true
+    },
+    "host_auto_eligible": true,
+    "reserve_gib": 1.6,
+    "zram_candidate_gib": 2.0,
+    "disk_swap_candidate_gib": 4.0,
+    "compression_candidate": "lz4",
+    "notes": [],
+    "confidence": "heuristic; benchmark required",
+    "benchmark_candidates": [
+      1,
+      10,
+      20,
+      60
+    ]
+  },
+  {
+    "schema": "fixswap.setup/v1",
+    "profile": "desktop",
+    "policy": {
+      "schema": "fixswap.policy/v1",
+      "reserve": 20,
+      "hysteresis": 5,
+      "low": 1,
+      "high": 100,
+      "psi_full_max": 5,
+      "batch_max_mib": 16,
+      "allow_swapoff": false,
+      "allow_kill": false
+    },
+    "resources": {
+      "effective_bytes": 17179869184,
+      "cpu": 8,
+      "swaps": [
+        {
+          "medium": "zram"
+        }
+      ],
+      "container": false,
+      "cgroup_limited": false,
+      "psi": true
+    },
+    "host_auto_eligible": true,
+    "reserve_gib": 3.2,
+    "zram_candidate_gib": 4.0,
+    "disk_swap_candidate_gib": 8.0,
+    "compression_candidate": "lz4 or zstd (benchmark)",
+    "notes": [],
+    "confidence": "heuristic; benchmark required",
+    "benchmark_candidates": [
+      1,
+      10,
+      20,
+      60,
+      100
+    ]
+  },
+  {
+    "schema": "fixswap.setup/v1",
+    "profile": "ai",
+    "policy": {
+      "schema": "fixswap.policy/v1",
+      "reserve": 20,
+      "hysteresis": 5,
+      "low": 1,
+      "high": 60,
+      "psi_full_max": 5,
+      "batch_max_mib": 16,
+      "allow_swapoff": false,
+      "allow_kill": false
+    },
+    "resources": {
+      "effective_bytes": 68719476736,
+      "cpu": 16,
+      "swaps": [
+        {
+          "medium": "nvme"
+        }
+      ],
+      "container": false,
+      "cgroup_limited": false,
+      "psi": true
+    },
+    "host_auto_eligible": true,
+    "reserve_gib": 12.8,
+    "zram_candidate_gib": 16,
+    "disk_swap_candidate_gib": 32,
+    "compression_candidate": "lz4 or zstd (benchmark)",
+    "notes": [],
+    "confidence": "heuristic; benchmark required",
+    "benchmark_candidates": [
+      1,
+      10,
+      20,
+      60
+    ]
+  },
+  {
+    "schema": "fixswap.setup/v1",
+    "profile": "ai",
+    "policy": {
+      "schema": "fixswap.policy/v1",
+      "reserve": 20,
+      "hysteresis": 5,
+      "low": 1,
+      "high": 60,
+      "psi_full_max": 5,
+      "batch_max_mib": 16,
+      "allow_swapoff": false,
+      "allow_kill": false
+    },
+    "resources": {
+      "effective_bytes": 137438953472,
+      "cpu": 32,
+      "swaps": [
+        {
+          "medium": "nvme"
+        }
+      ],
+      "container": false,
+      "cgroup_limited": false,
+      "psi": true
+    },
+    "host_auto_eligible": true,
+    "reserve_gib": 25.6,
+    "zram_candidate_gib": 16,
+    "disk_swap_candidate_gib": 32,
+    "compression_candidate": "lz4 or zstd (benchmark)",
+    "notes": [],
+    "confidence": "heuristic; benchmark required",
+    "benchmark_candidates": [
+      1,
+      10,
+      20,
+      60
+    ]
+  }
+]

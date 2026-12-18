@@ -1,0 +1,8 @@
+{
+  "schema": "fixswap.report/v1",
+  "events": 1,
+  "counts": {
+    "policy.decision": 1
+  },
+  "mode": "read-only projection"
+}

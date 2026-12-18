@@ -1,0 +1,65 @@
+[
+  {
+    "mode": "fixed1",
+    "reserve": 10,
+    "samples": 160,
+    "changes": 1,
+    "low_preference_samples": 160
+  },
+  {
+    "mode": "fixed60",
+    "reserve": 10,
+    "samples": 160,
+    "changes": 0,
+    "low_preference_samples": 0
+  },
+  {
+    "mode": "adaptive",
+    "reserve": 10,
+    "samples": 160,
+    "changes": 1,
+    "low_preference_samples": 160
+  },
+  {
+    "mode": "fixed1",
+    "reserve": 20,
+    "samples": 160,
+    "changes": 1,
+    "low_preference_samples": 160
+  },
+  {
+    "mode": "fixed60",
+    "reserve": 20,
+    "samples": 160,
+    "changes": 0,
+    "low_preference_samples": 0
+  },
+  {
+    "mode": "adaptive",
+    "reserve": 20,
+    "samples": 160,
+    "changes": 21,
+    "low_preference_samples": 100
+  },
+  {
+    "mode": "fixed1",
+    "reserve": 30,
+    "samples": 160,
+    "changes": 1,
+    "low_preference_samples": 160
+  },
+  {
+    "mode": "fixed60",
+    "reserve": 30,
+    "samples": 160,
+    "changes": 0,
+    "low_preference_samples": 0
+  },
+  {
+    "mode": "adaptive",
+    "reserve": 30,
+    "samples": 160,
+    "changes": 21,
+    "low_preference_samples": 60
+  }
+]

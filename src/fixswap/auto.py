@@ -1,0 +1,136 @@
+"""Conservative reactive controller. Opt-in bounded page-in; no process termination."""
+import argparse, json, os, time, uuid, signal, fcntl
+from pathlib import Path
+from . import SWAPPINESS
+from .governance import event, append, load_policy
+
+def pairs(path):
+    return {x[0].rstrip(':'):int(x[1]) for line in Path(path).read_text().splitlines() if len(x:=line.split())>=2}
+
+def psi(kind, mode):
+    for line in Path('/proc/pressure/'+kind).read_text().splitlines():
+        if line.startswith(mode+' '): return float(dict(x.split('=') for x in line.split()[1:])['avg10'])
+    raise ValueError('missing PSI')
+
+def sample():
+    m=pairs('/proc/meminfo'); v=pairs('/proc/vmstat')
+    return dict(t=time.monotonic(), ram=100*m['MemAvailable']/m['MemTotal'], swap=100*(m['SwapTotal']-m['SwapFree'])/max(1,m['SwapTotal']), swap_total=m['SwapTotal'], pin=v['pswpin'], pout=v['pswpout'], oom=v['oom_kill'], mempsi=psi('memory','full'), iopsi=psi('io','full'), cpupsi=psi('cpu','some'), current=int(SWAPPINESS.read_text()))
+
+def decide(s, prev=None, reserve=20, low=1, high=60, hysteresis=5, psi_max=5):
+    ids=[]; ram=s['ram']; target=s['current']; mode='NORMAL'; blocked=False
+    if s['swap_total']==0: ids.append('SWP-003')
+    if s['swap']>=90: ids.append('SWP-002')
+    if ram<reserve: ids.append('MEM-002'); target=high; mode='PRESSURE'
+    elif ram>=reserve+hysteresis: target=low
+    if ram<5: ids.append('MEM-003'); mode='EMERGENCY'; blocked=True
+    if ram>=reserve+hysteresis and s['swap']>=25: ids.append('MEM-001')
+    if s['mempsi']>=psi_max: ids.append('PSI-001'); blocked=True
+    if s['iopsi']>=5: ids.append('PSI-002'); blocked=True
+    if s['cpupsi']>=50: ids.append('CPU-001'); blocked=True
+    if prev:
+        dt=max(.001,s['t']-prev['t']); scale=os.sysconf('SC_PAGE_SIZE')/1048576/dt
+        if (prev['ram']-ram)/dt>=2: ids.append('MEM-004'); blocked=True
+        if min(s['pin']-prev['pin'],s['pout']-prev['pout'])*scale>=4: ids.append('SWP-001'); blocked=True
+        if s['oom']>prev['oom']: ids.append('OOM-001'); blocked=True; mode='EMERGENCY'
+    if blocked:
+        if mode!='EMERGENCY': mode='PROTECT'
+        target=s['current'] # do not experiment under acute pressure
+    if not s['swap_total']: target=s['current']
+    return dict(mode=mode, anomalies=ids,target=target,reclaim_allowed=False, recommendation='manual review of swapped processes' if 'MEM-001' in ids and not blocked else None)
+
+def main(argv):
+    p=argparse.ArgumentParser(); p.add_argument('--reserve',type=int,default=20); p.add_argument('--interval',type=int,default=5); p.add_argument('--apply',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--event-log'); p.add_argument('--policy-file'); p.add_argument('--uri-state',default=os.environ.get('FIXSWAP_URI_STATE','.fixswap-uribus')); p.add_argument('--reclaim-pid',type=int,action='append',default=[]); p.add_argument('--hardware',action='store_true'); p.add_argument('--profile',choices=['desktop','ai','server','embedded'],default='desktop'); a=p.parse_args(argv)
+    if not 5<=a.reserve<=80 or not 1<=a.interval<=3600: p.error('invalid range')
+    cfg=load_policy(a.policy_file) if a.policy_file else {}; opts=dict(reserve=cfg.get('reserve',a.reserve),low=cfg.get('low',1),high=cfg.get('high',60),hysteresis=cfg.get('hysteresis',5),psi_max=cfg.get('psi_full_max',5))
+    history=[]; lock=None; original=None; last=None; prev=None; changed=-1e9; correlation=str(uuid.uuid4()); stop=False
+    def emit(kind,data):
+        row=event(kind,data,correlation); row['process_uri']='proc://fixswap/memory/auto'; print(json.dumps(row),flush=True)
+        if a.event_log: append(a.event_log,row)
+    def halt(*_):
+        nonlocal stop; stop=True
+    signal.signal(signal.SIGTERM,halt); signal.signal(signal.SIGINT,halt)
+    if a.apply:
+        if os.geteuid()!=0 or not os.access(SWAPPINESS,os.W_OK): p.error('SYS-001: writable host sysctl and root required')
+        lock=os.open('/run/fixswap-auto.lock',os.O_CREAT|os.O_NOFOLLOW|os.O_RDWR,0o600)
+        try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except OSError: os.close(lock); p.error('another auto instance running')
+    session=None; last_reclaim=-1e9; recovery=None
+    try:
+        from .bus import Session
+        session=Session(a.uri_state,a.apply).__enter__()
+        if a.apply:
+            from .recovery import Recovery
+            state=Path("/var/lib/fixswap")
+            state.mkdir(mode=0o700,exist_ok=True)
+            st=state.lstat()
+            if state.is_symlink() or not state.is_dir() or st.st_uid!=0 or st.st_mode & 0o077: raise PermissionError("unsafe recovery state directory")
+            recovery=Recovery(state / "rollback.json", SWAPPINESS)
+            result=recovery.recover(lambda target,expected: session.call("swap/restore",dict(target=target,expected=expected)))
+            emit("auto.recovery", {"result":result})
+            if result=="conflict": raise ValueError("unresolved recovery conflict")
+        if a.hardware:
+            if a.policy_file: raise ValueError("choose hardware or explicit policy")
+            setup=session.call("setup/recommend",{"reserve":a.reserve,"profile":a.profile})["result"]
+            emit("setup.recommended",setup)
+            if a.apply and not setup["host_auto_eligible"]: raise ValueError("hardware profile disallows host changes")
+            opts.update(low=setup["policy"]["low"],high=setup["policy"]["high"])
+        identities={pid:session.call('process/identity',{'pid':pid})['result'] for pid in a.reclaim_pid}
+        while not stop:
+            try: s=session.call('memory/observe',{})['result'] if session else sample()
+            except (OSError,ValueError,KeyError) as e:
+                emit('auto.degraded',{'anomalies':['SYS-002'],'error':str(e)}); break
+            if original is None: original=s['current']
+            d=session.call('policy/decide',{'sample':s,'previous':prev,'policy':opts})['result'] if session else decide(s,prev,**opts)
+            history.append(s)
+            history=history[-3:]
+            if len(history)==3 and history[0]['current']==history[1]['current']!=s['current']:
+                from .feedback import evaluate
+                try:
+                    outcome=session.call('feedback/evaluate',dict(zip(('a','b','c'),history),reserve=opts['reserve']))['result']
+                    emit('auto.feedback',outcome)
+                    if outcome['outcome']=='worse':
+                        d['anomalies'].append('FBK-001')
+                        d['target']=s['current']
+                        d['recommendation']='observed deterioration; pause tuning and inspect workload'
+                        changed=s['t']
+                except ValueError: pass
+            if last is not None and s['current']!=last:
+                emit('auto.conflict',{'anomalies':['CFG-001']}); last=None; break
+            if d['target']!=s['current'] and s['t']-changed<30:
+                d['target']=s['current']; d['anomalies'].append('SYS-004')
+            emit('auto.decision',dict(sample=s,apply=a.apply,**d))
+            if a.apply and d['target']!=s['current']:
+                if int(SWAPPINESS.read_text())!=s['current']: emit('auto.conflict',{'anomalies':['CFG-001']}); last=None; break
+                if recovery: recovery.prepare(original,s['current'],d['target'])
+                if session: session.call('swap/configure',{'target':d['target'],'expected':s['current']})
+                else: SWAPPINESS.write_text(str(d['target']))
+                last=d['target']; changed=s['t']
+                if int(SWAPPINESS.read_text())!=last: raise OSError('verification failed')
+                emit('auto.applied',{'value':last})
+            if a.reclaim_pid and s['t']-last_reclaim>=60 and d['target']==s['current'] and s['t']-changed>=30:
+                reaction=session.call('policy/react',{'sample':s,'decision':d,'pids':a.reclaim_pid,'reserve':opts['reserve'],'hysteresis':opts['hysteresis'],'batch_max_mib':cfg.get('batch_max_mib',64),'psi_max':opts['psi_max']})['result']
+                if reaction['action']:
+                    last_reclaim=s['t']
+                    reaction['args']['expected_identity']=identities[reaction['args']['pid']]
+                    emit('auto.reclaim.plan',reaction)
+                    try:
+                        result=session.call(reaction['action'],reaction['args'])['result']
+                        emit('auto.reclaim.result',result)
+                    except (OSError,ValueError,RuntimeError,AttributeError) as e:
+                        emit('auto.reclaim.error',{'error':str(e)})
+                        a.reclaim_pid=[]
+                    else:
+                        # Rotate explicit allowlist to avoid starving later processes.
+                        a.reclaim_pid=a.reclaim_pid[1:]+a.reclaim_pid[:1]
+            prev=s
+            if a.once: break
+            time.sleep(a.interval)
+    except OSError as e: emit('auto.error',{'anomalies':['SYS-003'],'error':str(e)}); raise
+    finally:
+        try:
+            if recovery is not None and last is not None:
+                result=recovery.recover(lambda target,expected: session.call('swap/restore',dict(target=target,expected=expected)))
+                emit('auto.recovery',{'result':result})
+        finally:
+            if lock is not None: os.close(lock)
+            if session is not None: session.__exit__(None,None,None)

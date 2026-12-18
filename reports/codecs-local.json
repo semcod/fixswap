@@ -1,0 +1,67 @@
+{
+  "schema": "fixswap.hardware-probe/v1",
+  "resources": {},
+  "rows": [
+    {
+      "workload": "pattern",
+      "codec": "zlib-1",
+      "ratio": 0.007822036743164062,
+      "encode_mib_s": 587.515760244701,
+      "decode_mib_s": 334.36473706434384
+    },
+    {
+      "workload": "pattern",
+      "codec": "zlib-6",
+      "ratio": 0.004192352294921875,
+      "encode_mib_s": 255.87979789642733,
+      "decode_mib_s": 1964.107891080042
+    },
+    {
+      "workload": "pattern",
+      "codec": "lz4",
+      "ratio": 0.004174232482910156,
+      "encode_mib_s": 822.5402342000064,
+      "decode_mib_s": 5562.292094273151
+    },
+    {
+      "workload": "pattern",
+      "codec": "zstd",
+      "ratio": 0.000347137451171875,
+      "encode_mib_s": 4081.282837140334,
+      "decode_mib_s": 7308.659297537652
+    },
+    {
+      "workload": "random",
+      "codec": "zlib-1",
+      "ratio": 1.0003108978271484,
+      "encode_mib_s": 42.81590441229951,
+      "decode_mib_s": 1848.661199049923
+    },
+    {
+      "workload": "random",
+      "codec": "zlib-6",
+      "ratio": 1.0003108978271484,
+      "encode_mib_s": 35.38071882468984,
+      "decode_mib_s": 1940.1314237938932
+    },
+    {
+      "workload": "random",
+      "codec": "lz4",
+      "ratio": 1.0039234161376953,
+      "encode_mib_s": 1088.9355438483838,
+      "decode_mib_s": 4740.3474764103385
+    },
+    {
+      "workload": "random",
+      "codec": "zstd",
+      "ratio": 1.0000324249267578,
+      "encode_mib_s": 1741.7658017702556,
+      "decode_mib_s": 4723.063177976038
+    }
+  ],
+  "synthetic_workload": true,
+  "missing_codecs": [],
+  "policy_recommendation": null,
+  "reason": "Userspace codecs are not kernel zRAM/zswap benchmarks",
+  "guard_mocked": true
+}

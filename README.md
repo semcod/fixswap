@@ -1,0 +1,97 @@
+# fixswap 0.1.0
+Linux only. Install: `python3 -m pip install .` (prefer a virtual environment).
+
+`fixswap status`, `fixswap top`, `fixswap optimize` and `fixswap daemon` are read-only by default. `sudo /absolute/path/to/fixswap daemon --apply --reserve 20` changes global vm.swappiness to 1 above 25% MemAvailable and 60 below 20%, with hysteresis. Ctrl-C restores the starting value. SIGTERM or crashes may leave the last setting active. Record the original value using status; restore explicitly with `sudo /absolute/path/to/fixswap restore --original VALUE --apply`.
+
+This is a preference, not a hard threshold. Existing swapped pages are not actively migrated; Linux faults them back when accessed. No swapoff, process termination or cache dropping is performed. MemAvailable includes reclaimable memory. Tested policy only; root/kernel integration not tested. No external runtime dependencies.
+
+## NL / DSL (0.2.0)
+
+```sh
+fixswap nl 'Zostaw 30% wolnego RAM' --plan
+fixswap nl 'Co zajmuje swap?'
+fixswap dsl 'swap.optimize reserve=20'
+sudo fixswap dsl 'swap.watch reserve=20 interval=2' --apply
+fixswap schema > openapi.json
+```
+
+NL uses a deterministic Polish/English phrase grammar. Unknown phrases fail closed.
+The OpenAPI file is a local operation contract for API matching (e.g. semcod/apifit), not a running HTTP server. No direct apifit runtime integration has been verified. No active swap page migration is implemented. `--apply` is never inferred from NL.
+
+## Lab 0.3.0
+
+`make local` runs unit tests and synthetic trace; `make test`, `make simulate`, `make pressure` run Compose services. Pressure test can be OOM-killed if host swap is unavailable; this is a valid outcome, not proof of optimization. It allocates 144 MiB with a 128 MiB cgroup RAM limit. No host sysctls are changed. Results are in results/. Do not run pressure tests on an already overloaded host.
+
+VM: supply your own bootable Debian/Ubuntu qcow2 with SSH, Python 3, pip/setuptools, and at least 2 GiB guest swap; no image is bundled. `make vm` starts a disposable snapshot using QEMU TCG (slow). SSH to localhost:2222 using your guest credentials. Inside guest mount the project (`sudo mkdir -p /mnt/project; sudo mount -t 9p -o trans=virtio,version=9p2000.L project /mnt/project`), then run `sudo env PYTHONPATH=/mnt/project/src python3 /mnt/project/lab/guest_benchmark.py --confirm-disposable-vm --mode adaptive --reserve 20`. Repeat on fresh guest snapshots with fixed1, fixed10, fixed60 and adaptive. Record stdout on host via SSH redirection. Guest benchmark changes only guest swappiness and restores it on normal exit; snapshot discards changes on shutdown. Workload may not create pressure on every guest. Compare deltas of pswpin/pswpout, PSI totals and workload exit code. For zRAM comparisons configure it in separate guest images and repeat; not automated yet. No active swap-in is implemented. OpenAPI remains a local operation contract, not an HTTP server or verified apifit runtime integration.
+
+## 0.4.0: experimental bounded prefetch
+`fixswap top` then `fixswap nl "Odzyskaj RAM procesu 123"` (dry run).
+`sudo .venv/bin/fixswap dsl "swap.reclaim pid=123 reserve=20 batch=16 limit=256" --apply`.
+Requires Linux pidfd, process_madvise libc symbol, PSI and kernel permissions.
+Only explicit PID, writable private mappings with reported swap. Mapping addresses can change; advice may include resident pages and is not guaranteed to fetch swapped pages. Budget is advisory and races with other allocations. PSI full avg10 >=5 stops work. No swapoff, no killing. Default cap 256 MiB of advised virtual addresses, not measured swap recovery. Run in disposable VM first. Docker tests are unprivileged; do not grant host privileges. Existing VM benchmark remains unchanged and does not benchmark reclaim automatically.
+
+## Local WellManifest adoption (0.5.0)
+`fixswap policy-check policies/memory.json` validates the local contract.
+`fixswap optimize --policy-file policies/memory.json --event-log events.jsonl` is a dry run.
+`fixswap report events.jsonl` projects events without executing commands.
+The policy file currently governs optimize/daemon, not reclaim. The upstream packs are not pinned or installed; `.wellmanifest/adoption.json` records pending verification. No upstream conformance is claimed.
+
+## Reactive auto (0.6.0)
+
+`fixswap auto --once` prints a read-only decision. `fixswap auto --reserve 20 --interval 5` monitors continuously. `sudo .venv/bin/fixswap auto --apply` changes only swappiness and restores on normal exit. `fixswap dsl 'swap.auto reserve=20 interval=5'` and `fixswap nl 'Automatycznie optymalizuj pamięć'` use the same controller. See docs/anomalies.md. Never use apply inside a shared-kernel container.
+
+## 0.7.0 Feedback
+`fixswap feedback events.jsonl` produces an observational ranking and transition report. `fixswap auto --event-log events.jsonl` emits feedback events and pauses tuning after observed deterioration. Rankings are not used to automatically select settings; workloads may differ. No active reclaim is enabled by auto. Existing WellManifest adoption remains local and unverified upstream.
+
+## 0.8.0 URI Bus (optional)
+Install `pip install '.[uri]'`. `fixswap uri proc://fixswap/memory/status` calls the actual SDK in read-only/dry-run mode. `fixswap auto --uri-state .fixswap-uribus` routes observation, decisions and configuration through the SDK; add `--apply` only on a trusted host. Existing JSONL remains separate. No automatic reclaim, no remote authorization, no cross-process exactly-once guarantee. Rollback remains local. The upstream SDK was not installed in the build environment; handler unit tests are not SDK integration tests.
+
+## 0.8.1 — URI Bus required for auto
+`fixswap auto` now opens a real URI Bus session by default. Observation, decision,
+configuration, feedback and restoration use URI handlers. No fallback is intended.
+Set `--uri-state` to a trusted writable directory (root-owned for privileged use).
+`docker compose run --rm uri-integration` checks the real dependency round trip.
+Automatic page-in is still disabled. Legacy CLI paths are not migrated yet.
+
+## 0.8.2 experimental reactive reclaim
+`fixswap auto --reclaim-pid 1234` plans a bounded reclaim through `policy/react` and `swap/reclaim` on URI Bus. Add `--apply` only in an isolated VM after validating the PID. One 4 MiB address range budget per 60 seconds; first listed PID only. PID reuse is not prevented across cycles: do not use unattended on a production host. No automatic process discovery. Advice is not guaranteed swap-in. Errors disable further reclaim in this session. Existing dry-run default remains. Upstream URI runtime and real kernel tests remain required.
+
+## 0.8.3
+Process identity guard via URI Bus. See [documentation index](docs/README.md), [logs](logs/README.md), [release report](reports/README.md). 39 tests passed, one skipped. Upstream WellManifest and real URI Bus integration remain unverified.
+
+## Hardware-aware setup (0.9.0)
+See [setup](docs/setup.md). `fixswap setup --profile ai --policy-out policies/local.json` or `fixswap nl "Dobierz ustawienia swap"`. `fixswap auto --hardware --profile ai` selects a hardware-specific policy through URI Bus. Setup is read-only except optional new policy/log files. No automatic swap creation or resizing.
+
+## Matrix
+See [multi-OS lab](docs/matrix.md). Run `make matrix`.
+
+## Browser configurator
+
+`fixswap serve` opens a local browser on an automatically assigned port. See [documentation](docs/serve.md).
+
+### Live dashboard (0.9.3)
+`fixswap serve` opens the configurator and live RAM/SWAP/PSI chart, with a manual refresh of the top 20 swapped processes. See `docs/serve.md`. No kernel changes are exposed by the web UI.
+
+### Operator simulation (0.9.4)
+Run `fixswap serve`, select a profile and reserve, and click Start in Auto – symulacja. Stop requests cooperative cancellation. No kernel changes are performed. The last 120 events are visible in the panel. See docs/serve.md.
+
+## Web console
+Run `fixswap serve` and select NL, DSL or URI. Queries use URI Bus; changes return plans only.
+
+Diagnostics: see [docs/diagnostics.md](docs/diagnostics.md).
+
+Benchmark: `fixswap benchmark events.jsonl` or the Benchmark panel in `fixswap serve`. See [benchmark documentation](docs/benchmark.md).
+
+## System service (experimental)
+See [docs/service.md](docs/service.md) for installation, permissions and rollback.
+
+See [durable recovery](docs/recovery.md). Recovery runs on the next apply-mode auto startup, not automatically at boot.
+
+Hardware probe: `fixswap probe` or `make probe`; see docs/hardware-probe.md.
+
+Native codec probe: see docs/native-codecs.md.
+
+## Kernel matrix
+See [docs/kernel-matrix.md](docs/kernel-matrix.md).
+
+Web Autotune: see docs/serve.md.

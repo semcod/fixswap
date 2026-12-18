@@ -1,0 +1,18 @@
+[Unit]
+Description=Fixswap privileged memory worker
+Requires=fixswap.socket
+[Service]
+ExecStart=/opt/fixswap/bin/python -m fixswap.worker listen
+User=root
+Group=root
+StateDirectory=fixswap
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/proc/sys/vm/swappiness /run
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+KillMode=control-group
+TimeoutStopSec=25

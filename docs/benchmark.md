@@ -1,0 +1,3 @@
+# Benchmark 0.9.7
+
+`fixswap benchmark events.jsonl --reserve 20` ranks observed windows per correlation ID through URI Bus (`proc://fixswap/benchmark/rank`). The browser ranks the current Auto simulation history using reserve 20. No kernel changes are made. Windows spanning a configuration change, counter reset or more than 60 seconds are excluded. Median heuristic cost uses PSI, swap activity, reserve deficit and OOM. OOM-containing groups rank last. No automatic recommendation is emitted: workloads may differ. The existing guest benchmark is separate and requires a disposable VM. Docker and QEMU were unavailable during this release's tests. Upstream WellManifest and real URI Bus remain unverified.

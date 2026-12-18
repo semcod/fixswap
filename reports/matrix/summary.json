@@ -1,0 +1,37 @@
+[
+  {
+    "service": "ubuntu24",
+    "status": "BLOCKED",
+    "reason": "Docker executable missing"
+  },
+  {
+    "service": "debian13",
+    "status": "BLOCKED",
+    "reason": "Docker executable missing"
+  },
+  {
+    "service": "fedora43",
+    "status": "BLOCKED",
+    "reason": "Docker executable missing"
+  },
+  {
+    "service": "alpine",
+    "status": "BLOCKED",
+    "reason": "Docker executable missing"
+  },
+  {
+    "service": "python311",
+    "status": "BLOCKED",
+    "reason": "Docker executable missing"
+  },
+  {
+    "service": "python313",
+    "status": "BLOCKED",
+    "reason": "Docker executable missing"
+  },
+  {
+    "service": "small",
+    "status": "BLOCKED",
+    "reason": "Docker executable missing"
+  }
+]

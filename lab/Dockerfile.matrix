@@ -1,0 +1,8 @@
+ARG BASE=python:3.12-slim
+FROM ${BASE}
+WORKDIR /app
+RUN if command -v apk >/dev/null; then apk add --no-cache python3 py3-pip; elif command -v dnf >/dev/null; then dnf install -y python3 python3-pip && dnf clean all; elif ! command -v python3 >/dev/null; then apt-get update && apt-get install -y python3 python3-venv python3-pip && rm -rf /var/lib/apt/lists/*; fi
+COPY . .
+RUN python3 -m venv /opt/fixswap && /opt/fixswap/bin/pip install --no-cache-dir .
+ENV PATH=/opt/fixswap/bin:$PATH PYTHONDONTWRITEBYTECODE=1 FIXSWAP_REQUIRE_URI=1
+CMD ["python", "lab/matrix_probe.py"]

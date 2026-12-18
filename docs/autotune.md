@@ -1,0 +1,2 @@
+# Autotune
+`fixswap autotune --profile ai --reserve 20 --policy-out policies/local.json` generates a baseline policy via URI Bus. Optional `--ranking` accepts benchmark JSON, `--event-log` writes an audit event. Output files must not exist. At least ten valid windows and zero OOM events are required for an observational trial candidate. Rankings are not causal evidence; the baseline is retained. No kernel changes, no automatic zRAM provisioning. Local WellManifest conventions only; upstream conformance unverified.

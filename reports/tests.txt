@@ -1,0 +1,17 @@
+test_policy (test_governance.Governance.test_policy) ... ok
+test_replay (test_governance.Governance.test_replay) ... ok
+test_unsafe (test_governance.Governance.test_unsafe) ... ok
+test_invalid (test_interface.InterfaceTest.test_invalid) ... ok
+test_nl (test_interface.InterfaceTest.test_nl) ... ok
+test_schema (test_interface.InterfaceTest.test_schema) ... ok
+test_reserves (test_lab.LabTest.test_reserves) ... ok
+test_thresholds (test_policy.PolicyTest.test_thresholds) ... ok
+test_budget (test_reclaim.ReclaimTests.test_budget) ... ok
+test_limit (test_reclaim.ReclaimTests.test_limit) ... ok
+test_nl (test_reclaim.ReclaimTests.test_nl) ... ok
+test_pid_required (test_reclaim.ReclaimTests.test_pid_required) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.004s
+
+OK

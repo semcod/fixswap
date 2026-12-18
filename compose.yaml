@@ -1,0 +1,47 @@
+services:
+  tests:
+    build: .
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      PYTHONDONTWRITEBYTECODE: '1'
+  simulation:
+    build: .
+    command: [python, lab/benchmark.py, simulate, /results/simulation.json]
+    volumes: ['./results:/results']
+    cap_drop: [ALL]
+  pressure:
+    build: .
+    command: [python, lab/benchmark.py, pressure, /results/pressure.json]
+    mem_limit: 128m
+    memswap_limit: 384m
+    cpus: 1.0
+    volumes: ['./results:/results']
+    cap_drop: [ALL]
+    profiles: [pressure]
+  vm:
+    build:
+      context: .
+      dockerfile: lab/Dockerfile.vm
+    profiles: [vm]
+    volumes: ['./lab/guest.qcow2:/vm/guest.qcow2:ro', './:/project:ro']
+    ports: ['127.0.0.1:2222:2222']
+    mem_limit: 3g
+    cpus: 2.0
+    cap_drop: [ALL]
+  uri-integration:
+    build: .
+    command: [python, -m, unittest, discover, -s, tests, -p, test_uri_runtime.py, -v]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      PYTHONDONTWRITEBYTECODE: '1'
+  hardware-probe:
+    build: .
+    command: [python, -c, 'from fixswap.probe import main; main(["--uri-state", "/tmp/probe-uri"])']
+    mem_limit: 256m
+    cpus: 1.0
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]

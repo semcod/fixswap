@@ -1,0 +1,56 @@
+{
+  "home": "semcod",
+  "shape": "runtime_service",
+  "runtimeOwner": "semcod",
+  "adopt": [
+    {
+      "id": "wellmanifest/wellman",
+      "source": "https://github.com/wellmanifest/wellman",
+      "revision": null,
+      "status": "pending_upstream_verification",
+      "localArtifacts": []
+    },
+    {
+      "id": "wellmanifest/policy-dsl",
+      "source": "https://github.com/wellmanifest/policy-dsl",
+      "revision": null,
+      "status": "pending_upstream_verification",
+      "localArtifacts": [
+        "policies/memory.json"
+      ]
+    },
+    {
+      "id": "wellmanifest/logs",
+      "source": "https://github.com/wellmanifest/logs",
+      "revision": null,
+      "status": "pending_upstream_verification",
+      "localArtifacts": [
+        "logs/README.md",
+        "src/fixswap/governance.py"
+      ]
+    },
+    {
+      "id": "wellmanifest/docs",
+      "source": "https://github.com/wellmanifest/docs",
+      "revision": null,
+      "status": "pending_upstream_verification",
+      "localArtifacts": [
+        "docs/README.md",
+        "docs/architecture.md",
+        "docs/operations.md",
+        "docs/serve.md"
+      ]
+    },
+    {
+      "id": "wellmanifest/report",
+      "source": "https://github.com/wellmanifest/report",
+      "revision": null,
+      "status": "pending_upstream_verification",
+      "localArtifacts": [
+        "reports/README.md",
+        "reports/tests-0.8.3.txt",
+        "reports/tests-0.9.3.txt"
+      ]
+    }
+  ]
+}

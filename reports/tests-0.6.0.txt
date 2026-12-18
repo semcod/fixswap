@@ -1,0 +1,27 @@
+test_drop (test_auto.AutoTests.test_drop) ... ok
+test_hysteresis (test_auto.AutoTests.test_hysteresis) ... ok
+test_io (test_auto.AutoTests.test_io) ... ok
+test_nl (test_auto.AutoTests.test_nl) ... ok
+test_no_reclaim (test_auto.AutoTests.test_no_reclaim) ... ok
+test_no_swap (test_auto.AutoTests.test_no_swap) ... ok
+test_oom (test_auto.AutoTests.test_oom) ... ok
+test_pressure (test_auto.AutoTests.test_pressure) ... ok
+test_psi (test_auto.AutoTests.test_psi) ... ok
+test_ram_first (test_auto.AutoTests.test_ram_first) ... ok
+test_policy (test_governance.Governance.test_policy) ... ok
+test_replay (test_governance.Governance.test_replay) ... ok
+test_unsafe (test_governance.Governance.test_unsafe) ... ok
+test_invalid (test_interface.InterfaceTest.test_invalid) ... ok
+test_nl (test_interface.InterfaceTest.test_nl) ... ok
+test_schema (test_interface.InterfaceTest.test_schema) ... ok
+test_reserves (test_lab.LabTest.test_reserves) ... ok
+test_thresholds (test_policy.PolicyTest.test_thresholds) ... ok
+test_budget (test_reclaim.ReclaimTests.test_budget) ... ok
+test_limit (test_reclaim.ReclaimTests.test_limit) ... ok
+test_nl (test_reclaim.ReclaimTests.test_nl) ... ok
+test_pid_required (test_reclaim.ReclaimTests.test_pid_required) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.004s
+
+OK

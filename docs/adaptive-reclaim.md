@@ -1,0 +1,6 @@
+# Adaptive reclaim (0.9.14)
+Opt in with `fixswap auto --reclaim-pid PID` (dry run). The existing URI `proc://fixswap/policy/react` plans one batch per 60 seconds; `swap/reclaim` executes it only with apply enabled. Explicit PID allowlist rotates after successful calls; existing identity verification remains in place. No automatic discovery or process killing.
+
+Only NORMAL with sole anomaly MEM-001 qualifies. At least reserve+hysteresis RAM is required. With memory and IO PSI below 1% and CPU PSI below 10%, margins above reserve of 10/20/30 percentage points select 16/32/64 MiB respectively; otherwise 4 MiB. Moderate pressure can select 8 MiB. Policy batch_max_mib caps the result. Missing metrics cannot increase the legacy 4 MiB plan. Auto requires complete observations. These are heuristics, not measured optima. The executor checks live RAM and PSI again; its existing hard memory PSI cutoff is 5%, not the custom planner cutoff. Advice bytes are not recovered bytes. Repeated scans may revisit the same mappings. No guaranteed 20% reserve under concurrent allocation.
+
+Tests: see reports/tests-0.9.14.txt. Real URI runtime, Docker, QEMU and kernel writes were not tested. Local WellManifest conventions are not verified upstream.

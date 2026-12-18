@@ -1,0 +1,319 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "fixswap operation contract",
+    "version": "0.9.7"
+  },
+  "paths": {
+    "/setup/recommend": {
+      "post": {
+        "operationId": "setup_recommend",
+        "summary": "setup.recommend",
+        "x-fixswap-dsl": "setup.recommend",
+        "x-fixswap-local-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reserve": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 80,
+                    "default": 20
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local CLI result"
+          }
+        }
+      }
+    },
+    "/swap/auto": {
+      "post": {
+        "operationId": "swap_auto",
+        "summary": "swap.auto",
+        "x-fixswap-dsl": "swap.auto",
+        "x-fixswap-local-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reserve": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 80,
+                    "default": 20
+                  },
+                  "interval": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600,
+                    "default": 5
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local CLI result"
+          }
+        }
+      }
+    },
+    "/swap/reclaim": {
+      "post": {
+        "operationId": "swap_reclaim",
+        "summary": "swap.reclaim",
+        "x-fixswap-dsl": "swap.reclaim",
+        "x-fixswap-local-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pid": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 4194304
+                  },
+                  "reserve": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 80,
+                    "default": 20
+                  },
+                  "batch": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64,
+                    "default": 16
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096,
+                    "default": 256
+                  },
+                  "interval": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600,
+                    "default": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "pid"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local CLI result"
+          }
+        }
+      }
+    },
+    "/memory/status": {
+      "post": {
+        "operationId": "memory_status",
+        "summary": "memory.status",
+        "x-fixswap-dsl": "memory.status",
+        "x-fixswap-local-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local CLI result"
+          }
+        }
+      }
+    },
+    "/swap/top": {
+      "post": {
+        "operationId": "swap_top",
+        "summary": "swap.top",
+        "x-fixswap-dsl": "swap.top",
+        "x-fixswap-local-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local CLI result"
+          }
+        }
+      }
+    },
+    "/swap/optimize": {
+      "post": {
+        "operationId": "swap_optimize",
+        "summary": "swap.optimize",
+        "x-fixswap-dsl": "swap.optimize",
+        "x-fixswap-local-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reserve": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 80,
+                    "default": 20
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local CLI result"
+          }
+        }
+      }
+    },
+    "/swap/watch": {
+      "post": {
+        "operationId": "swap_watch",
+        "summary": "swap.watch",
+        "x-fixswap-dsl": "swap.watch",
+        "x-fixswap-local-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reserve": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 80,
+                    "default": 20
+                  },
+                  "interval": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600,
+                    "default": 5
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local CLI result"
+          }
+        }
+      }
+    },
+    "/swap/restore": {
+      "post": {
+        "operationId": "swap_restore",
+        "summary": "swap.restore",
+        "x-fixswap-dsl": "swap.restore",
+        "x-fixswap-local-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200,
+                    "default": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local CLI result"
+          }
+        }
+      }
+    },
+    "/benchmark/rank": {
+      "post": {
+        "operationId": "benchmark_rank",
+        "summary": "Observational ranking",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "samples"
+                ],
+                "properties": {
+                  "samples": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "reserve": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 80,
+                    "default": 20
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Observational ranking"
+          }
+        }
+      }
+    }
+  }
+}

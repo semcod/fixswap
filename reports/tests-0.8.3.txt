@@ -1,0 +1,45 @@
+test_drop (test_auto.AutoTests.test_drop) ... ok
+test_hysteresis (test_auto.AutoTests.test_hysteresis) ... ok
+test_io (test_auto.AutoTests.test_io) ... ok
+test_nl (test_auto.AutoTests.test_nl) ... ok
+test_no_reclaim (test_auto.AutoTests.test_no_reclaim) ... ok
+test_no_swap (test_auto.AutoTests.test_no_swap) ... ok
+test_oom (test_auto.AutoTests.test_oom) ... ok
+test_pressure (test_auto.AutoTests.test_pressure) ... ok
+test_psi (test_auto.AutoTests.test_psi) ... ok
+test_ram_first (test_auto.AutoTests.test_ram_first) ... ok
+test_conflict (test_bus.BusTests.test_conflict) ... ok
+test_dry_run (test_bus.BusTests.test_dry_run) ... ok
+test_reject_target (test_bus.BusTests.test_reject_target) ... ok
+test_status (test_bus.BusTests.test_status) ... ok
+test_better (test_feedback.FeedbackTests.test_better) ... ok
+test_empty (test_feedback.FeedbackTests.test_empty) ... ok
+test_reset (test_feedback.FeedbackTests.test_reset) ... ok
+test_sessions (test_feedback.FeedbackTests.test_sessions) ... ok
+test_worse (test_feedback.FeedbackTests.test_worse) ... ok
+test_policy (test_governance.Governance.test_policy) ... ok
+test_replay (test_governance.Governance.test_replay) ... ok
+test_unsafe (test_governance.Governance.test_unsafe) ... ok
+test_handler (test_identity.IdentityTests.test_handler) ... ok
+test_invalid (test_identity.IdentityTests.test_invalid) ... ok
+test_reuse (test_identity.IdentityTests.test_reuse) ... ok
+test_self (test_identity.IdentityTests.test_self) ... ok
+test_invalid (test_interface.InterfaceTest.test_invalid) ... ok
+test_nl (test_interface.InterfaceTest.test_nl) ... ok
+test_schema (test_interface.InterfaceTest.test_schema) ... ok
+test_reserves (test_lab.LabTest.test_reserves) ... ok
+test_thresholds (test_policy.PolicyTest.test_thresholds) ... ok
+test_allowed (test_reactive.ReactiveTests.test_allowed) ... ok
+test_no_allowlist (test_reactive.ReactiveTests.test_no_allowlist) ... ok
+test_protect (test_reactive.ReactiveTests.test_protect) ... ok
+test_reserve (test_reactive.ReactiveTests.test_reserve) ... ok
+test_budget (test_reclaim.ReclaimTests.test_budget) ... ok
+test_limit (test_reclaim.ReclaimTests.test_limit) ... ok
+test_nl (test_reclaim.ReclaimTests.test_nl) ... ok
+test_pid_required (test_reclaim.ReclaimTests.test_pid_required) ... ok
+test_status_roundtrip (test_uri_runtime.RuntimeTests.test_status_roundtrip) ... skipped 'real uribus not installed'
+
+----------------------------------------------------------------------
+Ran 40 tests in 0.006s
+
+OK (skipped=1)
