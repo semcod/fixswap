@@ -1,0 +1,138 @@
+{
+  "apply": true,
+  "attempted_mib": 64,
+  "observed_bytes": 50196480,
+  "stop": "budget reached",
+  "results": [
+    {
+      "pid": 30513,
+      "attempted_mib": 0,
+      "observed_bytes": 0,
+      "stop": "adaptive pressure or unavailable PSI",
+      "profile": {
+        "samples": 0,
+        "measured_seconds": 0.0,
+        "seconds": {
+          "safety": 0.0,
+          "recheck": 0.0,
+          "read": 0.0,
+          "verify": 0.0,
+          "throttle": 0.0,
+          "other": 0.0
+        },
+        "dominant": null
+      },
+      "rate_mib": 4,
+      "stop_detail": {
+        "available_pct": 49.55629884234419,
+        "pressures": [
+          0.31,
+          14.9,
+          18.22
+        ]
+      },
+      "controller_cpu_seconds": 0.00048234999999996475
+    },
+    {
+      "pid": 65609,
+      "attempted_mib": 16,
+      "observed_bytes": 16650240,
+      "stop": "budget reached",
+      "profile": {
+        "samples": 1,
+        "measured_seconds": 18.625564767979085,
+        "seconds": {
+          "safety": 1.384383363649249,
+          "recheck": 0.06733466254081577,
+          "read": 1.0706980036338791,
+          "verify": 0.5180513223167509,
+          "throttle": 15.052243487676606,
+          "other": 0.532853928161785
+        },
+        "dominant": "throttle"
+      },
+      "rate_mib": 1,
+      "stop_detail": null,
+      "controller_cpu_seconds": 0.6827903430000002
+    },
+    {
+      "pid": 2526565,
+      "attempted_mib": 16,
+      "observed_bytes": 0,
+      "stop": "pressure or reserve",
+      "profile": {
+        "samples": 1,
+        "measured_seconds": 11.064808750059456,
+        "seconds": {
+          "safety": 0.37781619117595255,
+          "recheck": 0.015297017293050885,
+          "read": 6.620917574851774,
+          "verify": 0.1494232697878033,
+          "throttle": 3.689789740485139,
+          "other": 0.21156495646573603
+        },
+        "dominant": "read"
+      },
+      "rate_mib": 1,
+      "stop_detail": {
+        "available_kib": 32309672,
+        "total_kib": 64173824,
+        "reserve_pct": 25,
+        "memory_full": 1.74,
+        "io_full": 5.33,
+        "cpu_some": 49.09,
+        "batch_pages": 8
+      },
+      "controller_cpu_seconds": 0.3508193350000002
+    },
+    {
+      "pid": 2608063,
+      "attempted_mib": 16,
+      "observed_bytes": 16777216,
+      "stop": "budget reached",
+      "profile": {
+        "samples": 1,
+        "measured_seconds": 23.817963676992804,
+        "seconds": {
+          "safety": 1.5119404207216576,
+          "recheck": 0.1729247870389372,
+          "read": 9.624546842300333,
+          "verify": 0.5542578839231282,
+          "throttle": 11.476617944426835,
+          "other": 0.4776757985819131
+        },
+        "dominant": "throttle"
+      },
+      "rate_mib": 1,
+      "stop_detail": null,
+      "controller_cpu_seconds": 0.7809515120000006
+    },
+    {
+      "pid": 980464,
+      "attempted_mib": 16,
+      "observed_bytes": 16769024,
+      "stop": "budget reached",
+      "profile": {
+        "samples": 1,
+        "measured_seconds": 21.315926568000577,
+        "seconds": {
+          "safety": 2.0422172790858895,
+          "recheck": 0.14955351350363344,
+          "read": 5.739682796644047,
+          "verify": 0.705187950283289,
+          "throttle": 12.058029529056512,
+          "other": 0.6212554994272068
+        },
+        "dominant": "throttle"
+      },
+      "rate_mib": 1,
+      "stop_detail": null,
+      "controller_cpu_seconds": 0.8023122709999999
+    }
+  ],
+  "eligible": 96,
+  "until_reserve": true,
+  "waited_seconds": 295.0117910647532,
+  "pauses": 2,
+  "cpu_baseline": 14.51
+}

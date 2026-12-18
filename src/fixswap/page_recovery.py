@@ -7,6 +7,8 @@ import math
 from pathlib import Path
 from . import memory
 from .identity import identity, verify
+from .sensitive_guard import require as require_safe
+from .cgroup_guard import assess as assess_cgroup
 
 PAGE = os.sysconf('SC_PAGE_SIZE')
 SWAPPED = 1 << 62
@@ -138,6 +140,7 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
         raise ValueError('explicit expected_identity required')
     expected = expected_identity or identity(pid)
     verify(pid, expected)
+    if apply: require_safe(pid, expected)
     from .reclaim import ranges
     from .auto import psi
     started=time.monotonic()
@@ -146,6 +149,7 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
     with open(f'/proc/{pid}/pagemap','rb',buffering=0) as pm:
         verify(pid, expected)
         mappings=list(ranges(pid))
+        if apply: require_safe(pid, expected)
         mem = open(f'/proc/{pid}/mem','rb',buffering=0) if apply and backend == "pread" else None
         try:
             verify(pid, expected)
@@ -175,6 +179,12 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
                     result['stop_detail'] = dict(available_kib=m['available_kib'], total_kib=m['total_kib'], reserve_pct=reserve+5, memory_full=pressures[0], io_full=pressures[1], cpu_some=pressures[2], batch_pages=len(group))
                     timing['safety'] += time.monotonic()-t
                     result['stop']='pressure or reserve'; break
+                guard=assess_cgroup(pid, len(group)*PAGE)
+                if not guard['allowed']:
+                    result['stop_detail']=guard
+                    result['stop']='cgroup safety guard'
+                    timing['safety'] += time.monotonic()-t
+                    break
                 timing['safety'] += time.monotonic()-t
                 t=time.monotonic()
                 group = [addr for addr, entry in zip(group, states(pm.fileno(), group)) if entry&SWAPPED and not entry&PRESENT]
@@ -183,6 +193,7 @@ def recover(pid, reserve=20, limit_mib=16, rate_mib=4, apply=False, expected_ide
                     continue
                 try:
                     verify(pid, expected)
+                    require_safe(pid, expected)
                     t=time.monotonic()
                     result['read_calls'] += 1
                     if backend == 'process-vm-readv':

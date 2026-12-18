@@ -2,11 +2,17 @@
 from pathlib import Path
 from .identity import identity
 
-def rank_processes(limit=20, min_swap_mib=16, root=Path('/proc'), identify=identity):
+def rank_processes(limit=20, min_swap_mib=16, root=Path('/proc'), identify=identity, pids=None):
     if type(limit) is not int or not 1<=limit<=100 or type(min_swap_mib) is not int or not 1<=min_swap_mib<=1048576:
         raise ValueError('invalid ranking limits')
+    if pids is not None:
+        if not isinstance(pids, list) or len(pids)>100 or any(type(pid) is not int or pid<=1 for pid in pids):
+            raise ValueError('invalid targeted PID list')
+        paths=(root/str(pid)/'status' for pid in sorted(set(pids)))
+    else:
+        paths=root.glob('[0-9]*/status')
     rows=[]
-    for path in root.glob('[0-9]*/status'):
+    for path in paths:
         try:
             pid=int(path.parent.name)
             if pid<=1: continue

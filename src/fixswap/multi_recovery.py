@@ -10,12 +10,15 @@ from .continuous import campaign
 from .terminal import Dashboard
 from .profiler import detail
 from .activity import ActivityRanker
+from .recovery_score import RecoveryRanker
 
 
 def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
           rate_mib=4, max_rate_mib=16, backend='process-vm-readv',
           apply=False, progress=lambda x: None, identify=verify, run=campaign,
-          until_reserve=False, observe=memory, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120, cpu_policy="strict"):
+          until_reserve=False, observe=memory, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120, cpu_policy="strict", kernel_aware=False, workload_score=False):
+    if workload_score and not until_reserve: raise ValueError("workload-score requires until-reserve")
+    if kernel_aware and not until_reserve: raise ValueError("kernel-aware requires until-reserve")
     if cpu_policy not in ("strict", "workstation", "differential") or (cpu_policy != "strict" and not until_reserve):
         raise ValueError("workstation policy requires until-reserve")
     if type(max_wait_seconds) is not int or not 1<=max_wait_seconds<=3600:
@@ -35,8 +38,8 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
         identify(item['pid'],item)
         allowed[item['pid']]=item
     if until_reserve:
-        return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe, cancelled=cancelled, auto_resume=auto_resume, max_wait_seconds=max_wait_seconds,cpu_policy=cpu_policy)
-    rows=call('process/rank',dict(limit=100,min_swap_mib=1))
+        return dynamic(call, allowed, total_mib=total_mib, reserve=reserve, batch_mib=batch_mib, rate_mib=rate_mib, max_rate_mib=max_rate_mib, backend=backend, apply=apply, progress=progress, identify=identify, run=run, observe=observe, cancelled=cancelled, auto_resume=auto_resume, max_wait_seconds=max_wait_seconds,cpu_policy=cpu_policy,kernel_aware=kernel_aware,workload_score=workload_score)
+    rows=call('process/rank',dict(limit=100,min_swap_mib=1,pids=sorted(allowed)))
     if isinstance(rows,dict): rows=rows['result']
     selected=sorted((r for r in rows if r['pid'] in allowed and r['identity']==allowed[r['pid']]),key=lambda r:(-r['swap_kib'],r['pid']))
     attempted=observed=0; results=[]; stop='candidates exhausted'
@@ -60,10 +63,10 @@ def multi(call, identities, *, total_mib=256, reserve=20, batch_mib=16,
 
 
 def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
-            max_rate_mib, backend, apply, progress, identify, run, observe, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120, cpu_policy="strict"):
+            max_rate_mib, backend, apply, progress, identify, run, observe, cancelled=lambda: False, auto_resume=False, max_wait_seconds=120, cpu_policy="strict", kernel_aware=False, workload_score=False):
     """Refresh ranking between bounded batches; never expand authorization."""
     attempted=observed=0; results=[]; excluded=set(); eligible=set()
-    stop='budget reached'; current=rate_mib; activity=ActivityRanker()
+    stop='budget reached'; current=rate_mib; activity=RecoveryRanker() if workload_score else ActivityRanker()
     waited=0.0; pauses=0
     baseline = pressures()[2] if cpu_policy == "differential" else None
     if apply and cpu_policy == "differential" and (not math.isfinite(baseline) or not 0 <= baseline < 80):
@@ -83,6 +86,7 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
             if stable>=3: return True
             delay=min(2,max_wait_seconds-waited); start=time.monotonic(); time.sleep(delay); waited+=max(delay,time.monotonic()-start)
         return False
+    kernel_report=None
     while attempted<total_mib:
         if cancelled(): stop="cancelled"; break
         m=observe(); total=m['total_kib']; available=m['available_kib']
@@ -91,12 +95,18 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
         headroom=int(available-total*(reserve+5)/100)//1024
         if headroom<1:
             stop='reserve'; break
-        rows=call('process/rank',dict(limit=100,min_swap_mib=1))
+        if kernel_aware:
+            kernel_report=call('kernel/assess',{})
+            if kernel_report['mode']!='recover':
+                stop='kernel '+kernel_report['mode']; break
+        rows=call('process/rank',dict(limit=100,min_swap_mib=1,pids=sorted(set(allowed)-excluded)))
         if isinstance(rows,dict): rows=rows['result']
         rows=sorted((r for r in rows if r['pid'] in allowed and r['pid'] not in excluded and r['identity']==allowed[r['pid']] and r['swap_kib']>=1024),key=lambda r:(-r['swap_kib'],r['pid']))
         if not rows:
             stop='candidates exhausted'; break
         rows=activity.order(rows)
+        if not rows:
+            stop="no ranked candidates"; break
         eligible.update(r['pid'] for r in rows)
         row=rows[0]; pid=row['pid']; identify(pid,allowed[pid])
         size=min(batch_mib,total_mib-attempted,headroom,row['swap_kib']//1024)
@@ -123,7 +133,7 @@ def dynamic(call, allowed, *, total_mib, reserve, batch_mib, rate_mib,
             stop=r['stop']; break
         if not used or not gain: excluded.add(pid)
         current=r.get('final_rate_mib',current)
-    return dict(apply=apply,attempted_mib=attempted,observed_bytes=observed,stop=stop,results=results,eligible=len(eligible),until_reserve=True,waited_seconds=waited,pauses=pauses,cpu_baseline=baseline)
+    return dict(apply=apply,attempted_mib=attempted,observed_bytes=observed,stop=stop,results=results,eligible=len(eligible),until_reserve=True,waited_seconds=waited,pauses=pauses,cpu_baseline=baseline,kernel_report=kernel_report)
 
 
 def select_identities(call, pids=None, discover=False):
@@ -150,6 +160,8 @@ def main(argv):
     p.add_argument('--until-reserve',action='store_true'); p.add_argument('--apply',action='store_true'); p.add_argument('--no-ui',action='store_true'); p.add_argument('--state',default='.fixswap-uribus')
     p.add_argument("--benchmark-report")
     p.add_argument("--cpu-policy",choices=["strict","workstation","differential"],default="strict")
+    p.add_argument("--kernel-aware",action="store_true")
+    p.add_argument("--workload-score",action="store_true")
     p.add_argument("--auto-resume",action="store_true")
     p.add_argument("--max-wait-seconds",type=int,default=120)
     a=vars(p.parse_args(argv)); path=a.pop('state');

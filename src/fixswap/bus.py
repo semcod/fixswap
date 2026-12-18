@@ -9,6 +9,7 @@ from .reclaim import run
 from .page_recovery import recover as recover_pages
 from .reactive import plan
 from .identity import identity
+from .sensitive_guard import assess as sensitive_assess
 from .setup import inventory, recommend
 from .benchmark import rank
 from .probe import probe
@@ -22,6 +23,14 @@ from .uncrash_bridge import status as protection_status, advice as protection_ad
 from .snapshot_receipt import validate as validate_receipt
 from .uncrash_transport import exchange
 PREFIX='proc://fixswap/'
+
+from .kernel_guard import assess
+from .cgroup_guard import assess as cgroup_assess
+from .slab_analyzer import analyze as slab_analyze
+from .recovery_score import report as recovery_score
+from .workload_classifier import inventory as classify_workloads
+
+from .session_protection import report as session_protection
 
 def handlers(apply=False):
     def status(a,e): return memory()
@@ -41,7 +50,7 @@ def handlers(apply=False):
     def reclaim(a,e):
         if set(a)-{'pid','reserve','batch','limit','interval','expected_identity'}: raise ValueError('unknown arguments')
         return run(**a,apply=apply)
-    return {'protection/exchange':(lambda a,e: exchange(**a),'operator'),'protection/receipt':(lambda a,e: validate_receipt(a['request'],a['receipt']),'reader'),'protection/request':(lambda a,e: snapshot_request(**a),'reader'),'protection/status':(lambda a,e: protection_status(),'reader'),'protection/plan':(lambda a,e: protection_advice(**a),'reader'),'pages/recover':(lambda a,e: recover_pages(**a,apply=apply),'operator'),'policy/registry':(lambda a,e: registry(**a),'operator'),'workload/services':(lambda a,e: integrations(),'reader'),'ollama/unload':(lambda a,e: unload(**a,apply=apply),'operator'),'reclaim/observe':(lambda a,e: reclaim_observe(**a),'reader'),'reclaim/evaluate':(lambda a,e: reclaim_evaluate(**a),'reader'),'process/rank':(lambda a,e: rank_processes(**{k:v for k,v in a.items() if k in ('limit','min_swap_mib')}),'reader'),'workload/inventory':(lambda a,e: workloads(),'reader'),'policy/autotune':(lambda a,e: tune(inventory(),**a),'reader'),'benchmark/probe':(lambda a,e: probe(**a),'reader'),'benchmark/rank':(lambda a,e: rank(**a),'reader'),'swap/top':(lambda a,e: sorted(candidates(),key=lambda x:x['swap_kib'],reverse=True)[:20],'reader'),'setup/inventory':(lambda a,e: inventory(),'reader'),'setup/recommend':(lambda a,e: recommend(inventory(),**a),'reader'),'process/identity':(lambda a,e: identity(a['pid']),'reader'),'policy/react':(lambda a,e: plan(**a),'reader'),'memory/status':(status,'reader'),'memory/observe':(observe,'reader'),'policy/decide':(decision,'reader'),'feedback/evaluate':(feedback,'reader'),'swap/configure':(configure,'operator'),'swap/restore':(configure,'operator'),'swap/reclaim':(reclaim,'operator')}
+    return {'protection/sessions':(lambda a,e: session_protection(**a),'reader'),'workload/protection':(lambda a,e: sensitive_assess(a['pid'],identity(a['pid'])),'reader'),'workload/score':(lambda a,e: recovery_score(limit=a.get('limit',20),min_swap_mib=a.get('min_swap_mib',16)),'reader'),'workload/classify':(lambda a,e: classify_workloads(limit=a.get('limit',20),min_swap_mib=a.get('min_swap_mib',16)),'reader'),'cgroup/assess':(lambda a,e: cgroup_assess(a['pid'],a.get('required_bytes',0)),'reader'),'slab/analyze':(lambda a,e: slab_analyze(limit=a.get('limit',20)),'reader'),'kernel/assess':(lambda a,e: assess(**a),'reader'),'protection/exchange':(lambda a,e: exchange(**a),'operator'),'protection/receipt':(lambda a,e: validate_receipt(a['request'],a['receipt']),'reader'),'protection/request':(lambda a,e: snapshot_request(**a),'reader'),'protection/status':(lambda a,e: protection_status(),'reader'),'protection/plan':(lambda a,e: protection_advice(**a),'reader'),'pages/recover':(lambda a,e: recover_pages(**a,apply=apply),'operator'),'policy/registry':(lambda a,e: registry(**a),'operator'),'workload/services':(lambda a,e: integrations(),'reader'),'ollama/unload':(lambda a,e: unload(**a,apply=apply),'operator'),'reclaim/observe':(lambda a,e: reclaim_observe(**a),'reader'),'reclaim/evaluate':(lambda a,e: reclaim_evaluate(**a),'reader'),'process/rank':(lambda a,e: rank_processes(**{k:v for k,v in a.items() if k in ('limit','min_swap_mib','pids')}),'reader'),'workload/inventory':(lambda a,e: workloads(),'reader'),'policy/autotune':(lambda a,e: tune(inventory(),**a),'reader'),'benchmark/probe':(lambda a,e: probe(**a),'reader'),'benchmark/rank':(lambda a,e: rank(**a),'reader'),'swap/top':(lambda a,e: sorted(candidates(),key=lambda x:x['swap_kib'],reverse=True)[:20],'reader'),'setup/inventory':(lambda a,e: inventory(),'reader'),'setup/recommend':(lambda a,e: recommend(inventory(),**a),'reader'),'process/identity':(lambda a,e: identity(a['pid']),'reader'),'policy/react':(lambda a,e: plan(**a),'reader'),'memory/status':(status,'reader'),'memory/observe':(observe,'reader'),'policy/decide':(decision,'reader'),'feedback/evaluate':(feedback,'reader'),'swap/configure':(configure,'operator'),'swap/restore':(configure,'operator'),'swap/reclaim':(reclaim,'operator')}
 
 class Session:
     def __init__(self,path,apply=False): self.path=path; self.apply=apply

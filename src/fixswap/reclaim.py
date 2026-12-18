@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from . import memory
 from .identity import verify, identity
+from .sensitive_guard import require as require_safe
 
 class IOVec(C.Structure):
     _fields_ = [('base', C.c_void_p), ('length', C.c_size_t)]
@@ -55,6 +56,7 @@ def run(pid, reserve=20, batch=16, limit=256, interval=1, apply=False, expected_
         return dict(result,stop='start threshold')
     expected_identity = expected_identity if expected_identity is not None else identity(pid)
     verify(pid, expected_identity)
+    if apply: require_safe(pid, expected_identity)
     fd=pidfd_open(pid)
     try:
         verify(pid, expected_identity)
@@ -75,6 +77,7 @@ def run(pid, reserve=20, batch=16, limit=256, interval=1, apply=False, expected_
                     return dict(result,after=memory(),stop="io or cpu pressure")
                 n=min(hi-lo, budget(memory(),reserve,batch,psi()),limit*1024**2-result['advised_bytes']); n=n//page*page
                 if not n: return dict(result,after=memory(),stop='budget or pressure')
+                require_safe(pid, expected_identity)
                 vec=IOVec(lo,n); rc=advise(fd,C.byref(vec),1,3,0)
                 if rc<=0:
                     if rc<0: raise OSError(C.get_errno(),os.strerror(C.get_errno()))

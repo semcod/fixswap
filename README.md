@@ -2,11 +2,11 @@
 
 ## AI Cost Tracking
 
-![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.60-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
-![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.25-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-3.3h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
+![PyPI](https://img.shields.io/badge/pypi-costs-blue) ![Version](https://img.shields.io/badge/version-0.9.67-blue) ![Python](https://img.shields.io/badge/python-3.9+-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![AI Cost](https://img.shields.io/badge/AI%20Cost-$0.25-orange) ![Human Time](https://img.shields.io/badge/Human%20Time-3.5h-blue) ![Model](https://img.shields.io/badge/Model-openrouter%2Fqwen%2Fqwen3--coder--next-lightgrey)
 
-- 🤖 **LLM usage:** $0.2460 (17 commits)
-- 👤 **Human dev:** ~$334 (3.3h @ $100/h, 30min dedup)
+- 🤖 **LLM usage:** $0.2488 (18 commits)
+- 👤 **Human dev:** ~$345 (3.5h @ $100/h, 30min dedup)
 
 Generated on 2026-12-18 using [openrouter/qwen/qwen3-coder-next](https://openrouter.ai/qwen/qwen3-coder-next)
 
@@ -228,6 +228,44 @@ With `recover-multi --until-reserve --auto-resume --max-wait-seconds 120`, press
 
 ### Experimental differential CPU policy (0.9.59)
 `recover-multi --until-reserve --cpu-policy differential` samples initial CPU PSI and adjusts the rate between batches. Above 50% CPU PSI the rate is capped at 4 MiB/s, with hard stop at 80%. Memory and I/O limits remain unchanged. Baseline is a single sample, not causal attribution. Report includes `cpu_baseline` and per-batch `controller_cpu_seconds` (current process only). Invalid initial CPU PSI or >=80% refuses apply. Use small authorized tests first.
+
+### Kernel-aware recovery (0.9.60)
+`fixswap uri proc://fixswap/kernel/assess` samples global swap counters over two seconds. `recover-multi --until-reserve --kernel-aware` checks before each campaign batch and exits if global swap usage is already declining by at least 4 MiB/s, growing by more than 1 MiB/s, or swap-out is at least 4 MiB/s (unless the observe rule takes precedence). This is an optional conservative gate, not a causal attribution or a background daemon. Existing PSI and identity checks remain in force. No sysctl changes.
+
+### Slab diagnostics (0.9.61)
+
+`sudo .venv/bin/fixswap uri proc://fixswap/slab/analyze --args '{"limit":20}'`
+
+Read-only report: global Slab/SReclaimable/SUnreclaim in KiB, estimated allocated slab pages in bytes, top caches and current VFS pressure. Missing permissions produce a partial report. VFS subtotal is a selected set of cache names, not an estimate of immediately reclaimable RAM. Never adds slab to MemAvailable or writes sysctl. Snapshot is not atomic.
+
+### 0.9.62: cgroup safety guard
+
+`fixswap uri proc://fixswap/cgroup/assess --args '{"pid":30513,"required_bytes":16777216}'` reports cgroup v2 ancestor headroom. Active page recovery checks each read group against memory.high and memory.max, with 16 MiB additional headroom. Unknown or unsupported cgroup layouts stop active recovery. No cgroup settings are changed. This is a conservative snapshot, not an atomic reservation or guarantee against OOM. Requires a visible host cgroup v2 hierarchy at /sys/fs/cgroup; namespaced mounts may not expose host ancestors. Root cgroup is not subject to these limits.
+
+## Workload classification (0.9.63)
+
+Read-only hints: `fixswap uri proc://fixswap/workload/classify --args '{"limit":40,"min_swap_mib":16}'`. Names and cgroups are heuristics, not authorization. Suggested exclusions and priorities are advisory only; existing recovery policy is unchanged.
+
+### Workload scoring (0.9.64)
+Read-only: `fixswap uri proc://fixswap/workload/score --args '{"limit":40}'`.
+Opt-in dynamic ranking: `recover-multi --until-reserve --workload-score` with explicit identities. Scores combine workload priority, logarithmic swap size and bounded deltas of major faults and CPU ticks. Major faults are not necessarily swap faults. Missing samples are not proof of inactivity. Sensitive name hints receive zero score in this mode only; this is not a security boundary. Existing guards remain mandatory. No migration cost model yet.
+
+### Sensitive process guard (0.9.65)
+
+Active page recovery and legacy reclaim refuse protected workload metadata or unreadable identity/metadata. Checks occur before opening remote memory and before each read/advice batch. No CLI override. Diagnostic query: `fixswap uri proc://fixswap/workload/protection --args '{"pid":30513}'`. Classification is heuristic, not authorization or an OS security boundary; process exec/cgroup changes can race checks. Dry runs remain metadata-only. Explicitly authorize only trusted targets. The guard adds proc reads per batch; benchmark on the target host before large campaigns.
+
+### Session protection inventory (0.9.66)
+
+`fixswap uri proc://fixswap/protection/sessions --args '{"limit":40,"min_swap_mib":16}'`
+reports candidate coding agents, JVMs, runtimes and VMs, with cumulative cgroup OOM
+counters. This is metadata-only advice, not a session backup or authorization.
+The Uncrash receiver and snapshot integrity verification remain external work.
+
+### Targeted proc scanner (0.9.67)
+
+Recovery campaigns now request fresh ranking only for explicitly authorized PIDs (at most 100), excluding exhausted candidates in dynamic mode. Global discovery remains unchanged. This avoids repeated host-wide scans and prevents unrelated large processes from crowding authorized candidates out of the top 100. Identity checks and all page-engine guards remain unchanged. No stale safety data is cached.
+
+Read-only targeted diagnostic: `fixswap uri proc://fixswap/process/rank --args '{"pids":[30513,269640],"limit":20,"min_swap_mib":1}'`. PID selection is not authorization.
 
 
 ## License

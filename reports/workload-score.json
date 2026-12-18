@@ -1,0 +1,820 @@
+{
+  "schema": "uritime.uribus/v1",
+  "ok": true,
+  "status": "succeeded",
+  "uri": "proc://fixswap/workload/score",
+  "tenant": "default",
+  "actor": "local:uid:0",
+  "command_id": "25a8a20166794969af9e2a23882af1c0",
+  "plan_event_id": "uribus-plan-25a8a20166794969",
+  "log_event_id": "uribus-log-25a8a20166794969",
+  "node": "local",
+  "subject": "urt.default.log.workload.score",
+  "replayed": false,
+  "result": {
+    "schema": "fixswap.recovery-score/v1",
+    "rows": [
+      {
+        "pid": 30513,
+        "name": "java",
+        "swap_kib": 4286480,
+        "rss_kib": 481568,
+        "identity": {
+          "pid": 30513,
+          "start_ticks": 6311,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "jvm",
+        "suggested_priority": "medium",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 30.40138434881958,
+        "major_faults_s": 15.141544644967116,
+        "cpu_ticks_s": 0.6308976935402966,
+        "activity_measured": true
+      },
+      {
+        "pid": 269640,
+        "name": "cline",
+        "swap_kib": 3985392,
+        "rss_kib": 1131612,
+        "identity": {
+          "pid": 269640,
+          "start_ticks": 62811723,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "coding-agent",
+        "suggested_priority": "high",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 28.96998359196654,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 10.725260790185041,
+        "activity_measured": true
+      },
+      {
+        "pid": 1499229,
+        "name": "cline",
+        "swap_kib": 2164800,
+        "rss_kib": 546692,
+        "identity": {
+          "pid": 1499229,
+          "start_ticks": 63066980,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "coding-agent",
+        "suggested_priority": "high",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 27.389562409390003,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 11.987056177265634,
+        "activity_measured": true
+      },
+      {
+        "pid": 980464,
+        "name": "opencode",
+        "swap_kib": 631108,
+        "rss_kib": 952248,
+        "identity": {
+          "pid": 980464,
+          "start_ticks": 63841291,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "coding-agent",
+        "suggested_priority": "high",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 22.750535491338546,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 11.356158483725338,
+        "activity_measured": true
+      },
+      {
+        "pid": 99882,
+        "name": "codex",
+        "swap_kib": 225772,
+        "rss_kib": 34908,
+        "identity": {
+          "pid": 99882,
+          "start_ticks": 57204491,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "coding-agent",
+        "suggested_priority": "high",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 15.582071340271183,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 271398,
+        "name": "cline",
+        "swap_kib": 172352,
+        "rss_kib": 546264,
+        "identity": {
+          "pid": 271398,
+          "start_ticks": 62812375,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "coding-agent",
+        "suggested_priority": "high",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 14.993924526864038,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.6308976935402966,
+        "activity_measured": true
+      },
+      {
+        "pid": 2526565,
+        "name": "uvicorn",
+        "swap_kib": 2078252,
+        "rss_kib": 1371236,
+        "identity": {
+          "pid": 2526565,
+          "start_ticks": 55528091,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "api-server",
+        "suggested_priority": "medium",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 12.512708088746841,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 6.939874628943262,
+        "activity_measured": true
+      },
+      {
+        "pid": 337024,
+        "name": "java",
+        "swap_kib": 903748,
+        "rss_kib": 172788,
+        "identity": {
+          "pid": 337024,
+          "start_ticks": 91713,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "jvm",
+        "suggested_priority": "medium",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 9.787194757338597,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 239823,
+        "name": "llama-server",
+        "swap_kib": 791936,
+        "rss_kib": 636204,
+        "identity": {
+          "pid": 239823,
+          "start_ticks": 64550739,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "local-llm",
+        "suggested_priority": "medium",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 9.596888567027964,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 2604685,
+        "name": "python",
+        "swap_kib": 240680,
+        "rss_kib": 529900,
+        "identity": {
+          "pid": 2604685,
+          "start_ticks": 65074439,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "runtime",
+        "suggested_priority": "medium",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 9.57380108976755,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 10.725260790185041,
+        "activity_measured": true
+      },
+      {
+        "pid": 2550365,
+        "name": "node",
+        "swap_kib": 715000,
+        "rss_kib": 7232,
+        "identity": {
+          "pid": 2550365,
+          "start_ticks": 57906253,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "runtime",
+        "suggested_priority": "medium",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 9.449648419608875,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 3010932,
+        "name": "python3.13",
+        "swap_kib": 401788,
+        "rss_kib": 212816,
+        "identity": {
+          "pid": 3010932,
+          "start_ticks": 34267396,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "runtime",
+        "suggested_priority": "medium",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 8.728510708886942,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.6308976935402966,
+        "activity_measured": true
+      },
+      {
+        "pid": 188711,
+        "name": "firefox",
+        "swap_kib": 285496,
+        "rss_kib": 588048,
+        "identity": {
+          "pid": 188711,
+          "start_ticks": 63668271,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "browser",
+        "suggested_priority": "medium",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 8.128276321599612,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 12938,
+        "name": "uvicorn",
+        "swap_kib": 264556,
+        "rss_kib": 8948,
+        "identity": {
+          "pid": 12938,
+          "start_ticks": 2424,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "api-server",
+        "suggested_priority": "medium",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 8.1199676645744,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.6308976935402966,
+        "activity_measured": true
+      },
+      {
+        "pid": 12321,
+        "name": "uvicorn",
+        "swap_kib": 265680,
+        "rss_kib": 8952,
+        "identity": {
+          "pid": 12321,
+          "start_ticks": 2388,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "api-server",
+        "suggested_priority": "medium",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 8.024879936884288,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 3432835,
+        "name": "python3.13",
+        "swap_kib": 261384,
+        "rss_kib": 105960,
+        "identity": {
+          "pid": 3432835,
+          "start_ticks": 55813344,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "runtime",
+        "suggested_priority": "medium",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 8.00145217832723,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 2322010,
+        "name": "python",
+        "swap_kib": 218956,
+        "rss_kib": 183608,
+        "identity": {
+          "pid": 2322010,
+          "start_ticks": 43622335,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "runtime",
+        "suggested_priority": "medium",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 7.7470128381302095,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 11970,
+        "name": "uvicorn",
+        "swap_kib": 198116,
+        "rss_kib": 7156,
+        "identity": {
+          "pid": 11970,
+          "start_ticks": 2351,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "api-server",
+        "suggested_priority": "medium",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 7.603423509686818,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 4580,
+        "name": "python",
+        "swap_kib": 191808,
+        "rss_kib": 8152,
+        "identity": {
+          "pid": 4580,
+          "start_ticks": 1750,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "runtime",
+        "suggested_priority": "medium",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 7.556984957594463,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 15564,
+        "name": "firefox-bin",
+        "swap_kib": 177844,
+        "rss_kib": 18116,
+        "identity": {
+          "pid": 15564,
+          "start_ticks": 2926,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "browser",
+        "suggested_priority": "medium",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 7.4485357826164655,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 2579814,
+        "name": "qemu-system-x86",
+        "swap_kib": 2010288,
+        "rss_kib": 114832,
+        "identity": {
+          "pid": 2579814,
+          "start_ticks": 29838765,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.838453889911706,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 1.8926930806208895,
+        "activity_measured": true
+      },
+      {
+        "pid": 2293574,
+        "name": "nautilus",
+        "swap_kib": 1623860,
+        "rss_kib": 275788,
+        "identity": {
+          "pid": 2293574,
+          "start_ticks": 3868135,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "file-manager",
+        "suggested_priority": "low",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.725052769691352,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 1.2617953870805931,
+        "activity_measured": true
+      },
+      {
+        "pid": 3447592,
+        "name": "qemu-system-x86",
+        "swap_kib": 231256,
+        "rss_kib": 14428,
+        "identity": {
+          "pid": 3447592,
+          "start_ticks": 62566159,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.203231019208566,
+        "major_faults_s": 0.6308976935402966,
+        "cpu_ticks_s": 3.1544884677014826,
+        "activity_measured": true
+      },
+      {
+        "pid": 2935288,
+        "name": "qemu-system-x86",
+        "swap_kib": 189672,
+        "rss_kib": 41536,
+        "identity": {
+          "pid": 2935288,
+          "start_ticks": 53616616,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.0993183304241114,
+        "major_faults_s": 0.6308976935402966,
+        "cpu_ticks_s": 2.5235907741611863,
+        "activity_measured": true
+      },
+      {
+        "pid": 2546405,
+        "name": "qemu-system-x86",
+        "swap_kib": 218236,
+        "rss_kib": 21908,
+        "identity": {
+          "pid": 2546405,
+          "start_ticks": 47575055,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.0576854932750175,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 3.1544884677014826,
+        "activity_measured": true
+      },
+      {
+        "pid": 3447545,
+        "name": "qemu-system-x86",
+        "swap_kib": 232048,
+        "rss_kib": 14840,
+        "identity": {
+          "pid": 3447545,
+          "start_ticks": 62566146,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.0564078729931308,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 2.5235907741611863,
+        "activity_measured": true
+      },
+      {
+        "pid": 3447621,
+        "name": "qemu-system-x86",
+        "swap_kib": 230724,
+        "rss_kib": 14932,
+        "identity": {
+          "pid": 3447621,
+          "start_ticks": 62566162,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.0542494661898534,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 2.5235907741611863,
+        "activity_measured": true
+      },
+      {
+        "pid": 2546403,
+        "name": "qemu-system-x86",
+        "swap_kib": 227704,
+        "rss_kib": 16620,
+        "identity": {
+          "pid": 2546403,
+          "start_ticks": 47575055,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.0492797096022177,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 2.5235907741611863,
+        "activity_measured": true
+      },
+      {
+        "pid": 2546390,
+        "name": "qemu-system-x86",
+        "swap_kib": 224040,
+        "rss_kib": 17212,
+        "identity": {
+          "pid": 2546390,
+          "start_ticks": 47575052,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.0186194776990627,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 1.8926930806208895,
+        "activity_measured": true
+      },
+      {
+        "pid": 65609,
+        "name": "xdg-desktop-por",
+        "swap_kib": 1700284,
+        "rss_kib": 1310004,
+        "identity": {
+          "pid": 65609,
+          "start_ticks": 18471,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "unknown",
+        "suggested_priority": "review",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 2.0012492353011933,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 43.53194085428046,
+        "activity_measured": true
+      },
+      {
+        "pid": 2935322,
+        "name": "qemu-system-x86",
+        "swap_kib": 189840,
+        "rss_kib": 40960,
+        "identity": {
+          "pid": 2935322,
+          "start_ticks": 53616621,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 1.98071332044191,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 2.5235907741611863,
+        "activity_measured": true
+      },
+      {
+        "pid": 2935290,
+        "name": "qemu-system-x86",
+        "swap_kib": 186400,
+        "rss_kib": 47028,
+        "identity": {
+          "pid": 2935290,
+          "start_ticks": 53616616,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "virtual-machine",
+        "suggested_priority": "low",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 1.9738224069608432,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 2.5235907741611863,
+        "activity_measured": true
+      },
+      {
+        "pid": 198054,
+        "name": "Isolated Web Co",
+        "swap_kib": 482816,
+        "rss_kib": 235384,
+        "identity": {
+          "pid": 198054,
+          "start_ticks": 63669746,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "unknown",
+        "suggested_priority": "review",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 1.6282774069280395,
+        "major_faults_s": 8.201670016023854,
+        "cpu_ticks_s": 0.6308976935402966,
+        "activity_measured": true
+      },
+      {
+        "pid": 204982,
+        "name": "Isolated Web Co",
+        "swap_kib": 397740,
+        "rss_kib": 115992,
+        "identity": {
+          "pid": 204982,
+          "start_ticks": 63671456,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "unknown",
+        "suggested_priority": "review",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 0.8605175645040997,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 19251,
+        "name": "ibus-portal",
+        "swap_kib": 185616,
+        "rss_kib": 30608,
+        "identity": {
+          "pid": 19251,
+          "start_ticks": 3479,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "unknown",
+        "suggested_priority": "review",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 0.8457494238925276,
+        "major_faults_s": 1.2617953870805931,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 755041,
+        "name": "koru",
+        "swap_kib": 309940,
+        "rss_kib": 292056,
+        "identity": {
+          "pid": 755041,
+          "start_ticks": 18239551,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "unknown",
+        "suggested_priority": "review",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 0.8246388045057303,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 29028,
+        "name": "localsearch-ext",
+        "swap_kib": 296820,
+        "rss_kib": 16264,
+        "identity": {
+          "pid": 29028,
+          "start_ticks": 5825,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "unknown",
+        "suggested_priority": "review",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 0.8184197371045795,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 0.0,
+        "activity_measured": true
+      },
+      {
+        "pid": 11946,
+        "name": "clickhouse-serv",
+        "swap_kib": 198536,
+        "rss_kib": 27916,
+        "identity": {
+          "pid": 11946,
+          "start_ticks": 2351,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "unknown",
+        "suggested_priority": "review",
+        "container_hint": true,
+        "evidence": "comm+cgroup heuristic",
+        "score": 0.8086353048250572,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 3.1544884677014826,
+        "activity_measured": true
+      },
+      {
+        "pid": 17178,
+        "name": "gnome-shell",
+        "swap_kib": 556916,
+        "rss_kib": 284732,
+        "identity": {
+          "pid": 17178,
+          "start_ticks": 3197,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "desktop-critical",
+        "suggested_priority": "exclude",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 0.0,
+        "major_faults_s": 0.0,
+        "cpu_ticks_s": 11.987056177265634,
+        "activity_measured": true
+      },
+      {
+        "pid": 2318201,
+        "name": "gnome-keyring-d",
+        "swap_kib": 2959272,
+        "rss_kib": 128712,
+        "identity": {
+          "pid": 2318201,
+          "start_ticks": 29772813,
+          "boot_id": "7345129e-3136-440b-b4e0-0b5bfaf6de0b"
+        },
+        "authorized": false,
+        "category": "credentials",
+        "suggested_priority": "exclude",
+        "container_hint": false,
+        "evidence": "comm+cgroup heuristic",
+        "score": 0.0,
+        "major_faults_s": 15.141544644967116,
+        "cpu_ticks_s": 0.6308976935402966,
+        "activity_measured": true
+      }
+    ],
+    "advisory": true
+  }
+}

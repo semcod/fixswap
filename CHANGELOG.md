@@ -2,21 +2,34 @@
 
 ## [Unreleased]
 
-## [0.9.60] - 2026-12-18
+## [0.9.67] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
 
 ### Test
-- Update tests/test_differential.py
+- Update tests/test_cgroup_guard.py
+- Update tests/test_kernel_guard.py
+- Update tests/test_recovery_score.py
+- Update tests/test_sensitive_guard.py
+- Update tests/test_session_protection.py
+- Update tests/test_slab_analyzer.py
+- Update tests/test_targeted_ranking.py
+- Update tests/test_workload_classifier.py
 
 ### Other
 - Update VERSION
 - Update reports/recovery-0959.json
-- Update reports/tests-0.9.59.txt
+- Update reports/recovery-0968.json
 - Update reports/tests-0.9.60.txt
-- Update uv.lock
+- Update reports/tests-0.9.61.txt
+- Update reports/tests-0.9.62.txt
+- Update reports/tests-0.9.63.txt
+- Update reports/tests-0.9.64.txt
+- Update reports/tests-0.9.65.txt
+- Update reports/tests-0.9.66.txt
+- ... and 3 more files
 
 Local policy contract, typed events, report projection and adoption inventory.
 
@@ -230,4 +243,26 @@ Opt-in workstation CPU policy for dynamic multi recovery; strict remains default
 - Experimental differential CPU policy and per-batch CPU time.
 
 ## 0.9.60
-- Differential CPU policy (relative to observed baseline) and fail-closed recovery discovery error handling.
+- Optional kernel-aware gate and read-only swap/slab telemetry via URI Bus.
+
+## 0.9.61
+- Read-only slab and VFS diagnostics via URI Bus.
+
+## 0.9.62
+- Read-only cgroup v2 ancestor safety guard and URI query; fail closed on missing metrics.
+
+## 0.9.63
+- Add read-only workload classification URI and six tests.
+
+## 0.9.64
+- Advisory workload score and opt-in dynamic ranking.
+
+## 0.9.65
+- Enforce metadata-based sensitive workload exclusion in both active recovery engines; add diagnostic URI and regression tests.
+
+## 0.9.66
+- Read-only session protection inventory and hierarchical OOM counters via URI Bus.
+
+## 0.9.67
+- Targeted fresh proc ranking for authorized recovery candidates; preserve global discovery and identity guards.
+- Add regression tests for bounded selection and exhausted candidates.
