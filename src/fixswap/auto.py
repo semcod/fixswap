@@ -39,7 +39,7 @@ def decide(s, prev=None, reserve=20, low=1, high=60, hysteresis=5, psi_max=5):
     return dict(mode=mode, anomalies=ids,target=target,reclaim_allowed=False, recommendation='manual review of swapped processes' if 'MEM-001' in ids and not blocked else None)
 
 def main(argv):
-    p=argparse.ArgumentParser(); p.add_argument('--reserve',type=int,default=20); p.add_argument('--interval',type=int,default=5); p.add_argument('--apply',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--event-log'); p.add_argument('--policy-file'); p.add_argument('--uri-state',default=os.environ.get('FIXSWAP_URI_STATE','.fixswap-uribus')); p.add_argument('--reclaim-pid',type=int,action='append',default=[]); p.add_argument('--hardware',action='store_true'); p.add_argument('--profile',choices=['desktop','ai','server','embedded'],default='desktop'); a=p.parse_args(argv)
+    p=argparse.ArgumentParser(); p.add_argument('--reserve',type=int,default=20); p.add_argument('--interval',type=int,default=5); p.add_argument('--apply',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--event-log'); p.add_argument('--policy-file'); p.add_argument('--uri-state',default=os.environ.get('FIXSWAP_URI_STATE','.fixswap-uribus')); p.add_argument('--reclaim-pid',type=int,action='append',default=[]); p.add_argument('--discover',action='store_true'); p.add_argument('--hardware',action='store_true'); p.add_argument('--profile',choices=['desktop','ai','server','embedded'],default='desktop'); a=p.parse_args(argv)
     if not 5<=a.reserve<=80 or not 1<=a.interval<=3600: p.error('invalid range')
     cfg=load_policy(a.policy_file) if a.policy_file else {}; opts=dict(reserve=cfg.get('reserve',a.reserve),low=cfg.get('low',1),high=cfg.get('high',60),hysteresis=cfg.get('hysteresis',5),psi_max=cfg.get('psi_full_max',5))
     history=[]; lock=None; original=None; last=None; prev=None; changed=-1e9; correlation=str(uuid.uuid4()); stop=False
@@ -54,7 +54,7 @@ def main(argv):
         lock=os.open('/run/fixswap-auto.lock',os.O_CREAT|os.O_NOFOLLOW|os.O_RDWR,0o600)
         try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except OSError: os.close(lock); p.error('another auto instance running')
-    session=None; last_reclaim=-1e9; recovery=None
+    last_discovery=-1e9; session=None; last_reclaim=-1e9; recovery=None; reclaim_delay=60; pending=None
     try:
         from .bus import Session
         session=Session(a.uri_state,a.apply).__enter__()
@@ -79,6 +79,17 @@ def main(argv):
             try: s=session.call('memory/observe',{})['result'] if session else sample()
             except (OSError,ValueError,KeyError) as e:
                 emit('auto.degraded',{'anomalies':['SYS-002'],'error':str(e)}); break
+            if pending is not None:
+                try:
+                    after=session.call('reclaim/observe',pending['identity_args'])['result']
+                    feedback=session.call('reclaim/evaluate',dict(before=pending['before'],after=after,system_before=pending['system'],system_after=s,advised_bytes=pending['bytes'],reserve=opts['reserve'],psi_max=opts['psi_max'],cooldown=reclaim_delay))['result']
+                    reclaim_delay=feedback['cooldown']
+                    emit('auto.reclaim.feedback',feedback)
+                except (OSError,ValueError,RuntimeError,KeyError) as e:
+                    reclaim_delay=300
+                    emit('auto.reclaim.feedback.error',{'error':str(e)})
+                    a.reclaim_pid=[]
+                pending=None
             if original is None: original=s['current']
             d=session.call('policy/decide',{'sample':s,'previous':prev,'policy':opts})['result'] if session else decide(s,prev,**opts)
             history.append(s)
@@ -107,15 +118,22 @@ def main(argv):
                 last=d['target']; changed=s['t']
                 if int(SWAPPINESS.read_text())!=last: raise OSError('verification failed')
                 emit('auto.applied',{'value':last})
-            if a.reclaim_pid and s['t']-last_reclaim>=60 and d['target']==s['current'] and s['t']-changed>=30:
+            if a.discover and 'MEM-001' in d['anomalies'] and d['mode']=='NORMAL' and s['t']-last_discovery>=60:
+                last_discovery=s['t']
+                emit('auto.candidates',{'candidates':session.call('process/rank',{})['result'],'apply':False})
+            if a.reclaim_pid and s['t']-last_reclaim>=reclaim_delay and d['target']==s['current'] and s['t']-changed>=30:
                 reaction=session.call('policy/react',{'sample':s,'decision':d,'pids':a.reclaim_pid,'reserve':opts['reserve'],'hysteresis':opts['hysteresis'],'batch_max_mib':cfg.get('batch_max_mib',64),'psi_max':opts['psi_max']})['result']
                 if reaction['action']:
                     last_reclaim=s['t']
                     reaction['args']['expected_identity']=identities[reaction['args']['pid']]
                     emit('auto.reclaim.plan',reaction)
                     try:
+                        identity_args={'pid':reaction['args']['pid'],'expected_identity':reaction['args']['expected_identity']}
+                        before=session.call('reclaim/observe',identity_args)['result'] if a.apply else None
                         result=session.call(reaction['action'],reaction['args'])['result']
                         emit('auto.reclaim.result',result)
+                        if a.apply:
+                            pending=dict(identity_args=identity_args,before=before,system=s,bytes=result['advised_bytes'])
                     except (OSError,ValueError,RuntimeError,AttributeError) as e:
                         emit('auto.reclaim.error',{'error':str(e)})
                         a.reclaim_pid=[]

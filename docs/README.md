@@ -25,3 +25,9 @@ These are local WellManifest-inspired documents; upstream compliance is pending 
 - [Workload inventory](workloads.md)
 
 See [event retention](retention.md).
+
+- [Process ranking](process-ranking.md)
+
+- [Reclaim feedback](reclaim-feedback.md)
+
+- [Local workload APIs](integrations.md)

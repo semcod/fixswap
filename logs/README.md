@@ -37,3 +37,9 @@ Kernel matrix stdout is a JSON measurement report, not a URI Bus event.
 Workload inventory is a read-only URI query; upstream URTLog integration remains unverified.
 
 JSONL rotation: 8 MiB + four archives; see docs/retention.md.
+
+`auto.candidates`: read-only ranking; authorized=false does not grant migration permission.
+
+`auto.reclaim.feedback`: outcome, cooldown, observed_swap_reduction_kib, rss_delta_kib, advised_bytes. `auto.reclaim.feedback.error`: measurement failure.
+
+0.9.20: workload/services and ollama/unload use existing URI Bus audit. No automatic retries or new event schema.

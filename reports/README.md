@@ -27,3 +27,9 @@ Autotune candidates are observational only; see docs/autotune.md.
 See tests-0.9.16.txt for local regression results. Docker/QEMU not executed.
 
 Report reads retained JSONL segments in chronological order.
+
+0.9.18: tests-0.9.18.txt records local unit tests; real URI integration skipped.
+
+0.9.19: observational reclaim feedback; see tests-0.9.19.txt.
+
+0.9.20: tests-0.9.20.txt records local unit tests; API responses mocked.
