@@ -2,6 +2,7 @@
 import argparse, json, os, time, uuid, signal, fcntl
 from pathlib import Path
 from . import SWAPPINESS
+from .cadence import Cadence
 from .governance import event, append, load_policy
 
 def pairs(path):
@@ -39,9 +40,10 @@ def decide(s, prev=None, reserve=20, low=1, high=60, hysteresis=5, psi_max=5):
     return dict(mode=mode, anomalies=ids,target=target,reclaim_allowed=False, recommendation='manual review of swapped processes' if 'MEM-001' in ids and not blocked else None)
 
 def main(argv):
-    p=argparse.ArgumentParser(); p.add_argument('--reserve',type=int,default=20); p.add_argument('--interval',type=int,default=5); p.add_argument('--apply',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--event-log'); p.add_argument('--policy-file'); p.add_argument('--uri-state',default=os.environ.get('FIXSWAP_URI_STATE','.fixswap-uribus')); p.add_argument('--reclaim-pid',type=int,action='append',default=[]); p.add_argument('--discover',action='store_true'); p.add_argument('--hardware',action='store_true'); p.add_argument('--profile',choices=['desktop','ai','server','embedded'],default='desktop'); a=p.parse_args(argv)
+    p=argparse.ArgumentParser(); p.add_argument('--reserve',type=int,default=20); p.add_argument('--interval',type=int,default=5); p.add_argument('--apply',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--event-log'); p.add_argument('--policy-file'); p.add_argument('--uri-state',default=os.environ.get('FIXSWAP_URI_STATE','.fixswap-uribus')); p.add_argument('--reclaim-pid',type=int,action='append',default=[]); p.add_argument('--discover',action='store_true'); p.add_argument('--hardware',action='store_true'); p.add_argument('--profile',choices=['desktop','ai','server','embedded'],default='desktop'); p.add_argument('--adaptive',action='store_true'); a=p.parse_args(argv)
     if not 5<=a.reserve<=80 or not 1<=a.interval<=3600: p.error('invalid range')
     cfg=load_policy(a.policy_file) if a.policy_file else {}; opts=dict(reserve=cfg.get('reserve',a.reserve),low=cfg.get('low',1),high=cfg.get('high',60),hysteresis=cfg.get('hysteresis',5),psi_max=cfg.get('psi_full_max',5))
+    cadence=Cadence(a.interval)
     history=[]; lock=None; original=None; last=None; prev=None; changed=-1e9; correlation=str(uuid.uuid4()); stop=False
     def emit(kind,data):
         row=event(kind,data,correlation); row['process_uri']='proc://fixswap/memory/auto'; print(json.dumps(row),flush=True)
@@ -142,7 +144,10 @@ def main(argv):
                         a.reclaim_pid=a.reclaim_pid[1:]+a.reclaim_pid[:1]
             prev=s
             if a.once: break
-            time.sleep(a.interval)
+            delay=cadence.next(s,d,opts['reserve'],pending is not None) if a.adaptive else a.interval
+            deadline=time.monotonic()+delay
+            while not stop and time.monotonic()<deadline:
+                time.sleep(min(0.25,max(0,deadline-time.monotonic())))
     except OSError as e: emit('auto.error',{'anomalies':['SYS-003'],'error':str(e)}); raise
     finally:
         try:

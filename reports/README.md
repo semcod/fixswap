@@ -33,3 +33,7 @@ Report reads retained JSONL segments in chronological order.
 0.9.19: observational reclaim feedback; see tests-0.9.19.txt.
 
 0.9.20: tests-0.9.20.txt records local unit tests; API responses mocked.
+
+0.9.21: see tests-0.9.21.txt for local regression results.
+
+See tests-0.9.22.txt for regression results; polling savings are theoretical, not measured.

@@ -2,29 +2,25 @@
 
 ## [Unreleased]
 
-## [0.9.20] - 2026-12-18
+## [0.9.22] - 2026-12-18
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
 - Update docs/README.md
-- Update docs/integrations.md
-- Update docs/process-ranking.md
-- Update docs/reclaim-feedback.md
+- Update docs/cadence.md
+- Update docs/deployment.md
 - Update logs/README.md
 - Update reports/README.md
 
 ### Test
-- Update tests/test_integrations.py
-- Update tests/test_ranking.py
-- Update tests/test_reclaim_feedback.py
+- Update tests/test_cadence.py
+- Update tests/test_deployment.py
 
 ### Other
-- Update .fixswap-test-auto/urilog.sqlite3
 - Update VERSION
-- Update reports/tests-0.9.18.txt
-- Update reports/tests-0.9.19.txt
-- Update reports/tests-0.9.20.txt
+- Update reports/tests-0.9.21.txt
+- Update reports/tests-0.9.22.txt
 - Update uv.lock
 
 Local policy contract, typed events, report projection and adoption inventory.
@@ -113,3 +109,9 @@ Read-only process ranking through URI Bus and optional auto discovery.
 
 ## 0.9.20
 - Add bounded local workload API queries and guarded Ollama unload handler.
+
+## 0.9.21
+Versioned policy registry, explicit activation, conflict detection and rollback.
+
+## 0.9.22
+- Optional adaptive polling and interruptible wait.

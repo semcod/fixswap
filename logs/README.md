@@ -43,3 +43,7 @@ JSONL rotation: 8 MiB + four archives; see docs/retention.md.
 `auto.reclaim.feedback`: outcome, cooldown, observed_swap_reduction_kib, rss_delta_kib, advised_bytes. `auto.reclaim.feedback.error`: measurement failure.
 
 0.9.20: workload/services and ollama/unload use existing URI Bus audit. No automatic retries or new event schema.
+
+Policy registry operations use URI Bus PLAN/LOG; actual upstream runtime not verified.
+
+Adaptive polling changes event frequency; timestamps remain authoritative.

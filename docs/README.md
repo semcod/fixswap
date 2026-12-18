@@ -31,3 +31,7 @@ See [event retention](retention.md).
 - [Reclaim feedback](reclaim-feedback.md)
 
 - [Local workload APIs](integrations.md)
+
+- [Policy deployment](deployment.md)
+
+- Adaptive polling: [cadence](cadence.md).

@@ -11,6 +11,22 @@ from .identity import verify, identity
 class IOVec(C.Structure):
     _fields_ = [('base', C.c_void_p), ('length', C.c_size_t)]
 
+def pidfd_open(pid):
+    if hasattr(os, 'pidfd_open'):
+        return os.pidfd_open(pid)
+    import platform
+    numbers = {'x86_64': 434, 'aarch64': 434, 'riscv64': 434, 'ppc64le': 434, 's390x': 434}
+    number = numbers.get(platform.machine())
+    if number is None:
+        raise OSError('pidfd_open syscall number unknown')
+    libc = C.CDLL(None, use_errno=True)
+    libc.syscall.restype = C.c_long
+    fd = libc.syscall(number, pid, 0)
+    if fd < 0:
+        errno = C.get_errno()
+        raise OSError(errno, os.strerror(errno))
+    return int(fd)
+
 def psi():
     for line in Path('/proc/pressure/memory').read_text().splitlines():
         if line.startswith('full '):
@@ -41,7 +57,7 @@ def run(pid, reserve=20, batch=16, limit=256, interval=1, apply=False, expected_
         return dict(result,stop='start threshold')
     expected_identity = expected_identity if expected_identity is not None else identity(pid)
     verify(pid, expected_identity)
-    fd=os.pidfd_open(pid)
+    fd=pidfd_open(pid)
     try:
         verify(pid, expected_identity)
         mappings=list(ranges(pid))

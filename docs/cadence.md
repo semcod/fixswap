@@ -1,0 +1,2 @@
+# Adaptive polling
+`fixswap auto --adaptive` enables bounded polling. With base 5 seconds, stable intervals are 5, 10, 20 seconds; absolute ceiling 30 seconds. Pressure, pending feedback or a pending configuration change resets the interval to at most 2 seconds. Safety metrics are never cached. A sudden pressure event can remain undetected until the next sample. Existing discovery cooldown remains 60 seconds. No kernel changes are required for dry-run. This is a local extension, not verified upstream WellManifest adoption.
