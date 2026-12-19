@@ -2,32 +2,22 @@
 
 ## [Unreleased]
 
-## [0.9.82] - 2026-12-19
+## [0.9.83] - 2026-12-19
 
 ### Docs
 - Update CHANGELOG.md
 - Update README.md
 
 ### Test
-- Update tests/test_adaptive_recovery.py
-- Update tests/test_budget.py
-- Update tests/test_decision_trace.py
-- Update tests/test_hostguard_adapter.py
-- Update tests/test_managed_service.py
-- Update tests/test_storage.py
+- Update tests/test_recovery_window.py
 
 ### Other
 - Update VERSION
-- Update reports/autonomous-adaptive-0978.jsonl
-- Update reports/autonomous-dry-0978.jsonl
-- Update reports/autonomous-storage-0981.jsonl
-- Update reports/nvme-diagnostics.txt
 - Update reports/recovery-active-256.jsonl
-- Update reports/storage-diagnostics.txt
-- Update reports/storage-topology-0981.json
-- Update reports/tests-0.9.76.txt
-- Update reports/tests-0.9.77.txt
-- ... and 6 more files
+- Update reports/recovery-window-0983.jsonl
+- Update reports/tests-0.9.82.txt
+- Update reports/tests-0.9.83.txt
+- Update uv.lock
 
 Local policy contract, typed events, report projection and adoption inventory.
 
@@ -311,3 +301,6 @@ Optional durable SQLite campaign budget. Reservations are charged before recover
 
 ## 0.9.82
 - Optional advisory Hostguard snapshot exchange and local fallback.
+
+## 0.9.83
+Optional read-only short PSI window probe via policy/window and autonomous --recovery-window. Existing calibration and safety gates remain mandatory.

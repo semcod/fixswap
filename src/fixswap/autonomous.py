@@ -16,7 +16,7 @@ from .adaptive_recovery import Feedback
 
 
 def control(call, identities, *, cycles=10, total_mib=64, reserve=20, interval=5,
-            apply=False, run=multi, identify=verify, sleep=time.sleep, emit=lambda row: None, events=oom_events, adaptive=False, budget=None, storage=False, hostguard_snapshot=None):
+            apply=False, run=multi, identify=verify, sleep=time.sleep, emit=lambda row: None, events=oom_events, adaptive=False, budget=None, storage=False, hostguard_snapshot=None, recovery_window=False):
     if any(type(x) is not int for x in (cycles,total_mib,reserve,interval)) or not (1<=cycles<=10000 and 1<=total_mib<=32768 and 20<=reserve<=80 and 2<=interval<=300):
         raise ValueError('invalid controller bounds')
     if not isinstance(identities,list) or not 1<=len(identities)<=100:
@@ -35,7 +35,12 @@ def control(call, identities, *, cycles=10, total_mib=64, reserve=20, interval=5
         if budget is not None and budget.remaining()==0:
             stop='persistent budget exhausted'; break
         active, skipped=live_identities(identities,identify)
+        window=unwrap(call('policy/window',{'seconds':10})) if recovery_window else None
         plan=unwrap(call('policy/calibrate',dict(reserve=reserve,windows=3,interval=2)))
+        if window is not None:
+            plan=dict(plan,recovery_window=window)
+            if plan.get('mode')=='recover' and window.get('ready') is not True:
+                plan.update(mode='defer',reason='short IO window unavailable',rate_mib=0,batch_mib=0)
         mode=plan.get('mode'); completed=i+1
         if storage or hostguard_snapshot:
             from .hostguard_adapter import storage_report
@@ -97,7 +102,7 @@ def main(argv):
     p.add_argument('--identities-file',required=True)
     for key,default in [('cycles',10),('total-mib',64),('reserve',20),('interval',5)]: p.add_argument('--'+key,type=int,default=default)
     p.add_argument('--adaptive',action='store_true'); p.add_argument('--apply',action='store_true'); p.add_argument('--state',default='.fixswap-uribus')
-    p.add_argument('--hostguard-snapshot'); p.add_argument('--budget-db'); p.add_argument('--storage',action='store_true')
+    p.add_argument('--recovery-window',action='store_true'); p.add_argument('--hostguard-snapshot'); p.add_argument('--budget-db'); p.add_argument('--storage',action='store_true')
     a=vars(p.parse_args(argv)); path=a.pop('state'); filename=a.pop('identities_file')
     budget_path=a.pop('budget_db'); budget=None
     try:
